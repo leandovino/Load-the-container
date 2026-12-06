@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carica il container</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical warehouse trainer, short and direct, in Italian.
+   IDEA: a stencilled loading plan pinned to the container door.
+   PICTURE: the 40' HC container from above, floor and wooden deck side by side, filled live, with a side view strip.
+   COLOUR and TYPE: company green field, concrete ground, plywood deck tone, safety yellow for gaps; Barlow Condensed + Barlow.
+   LAYOUT: sticky control deck on top (phone) or left (desktop), long container to scroll. */
+:root{color-scheme:light dark;--bg:light-dark(#ecebe7,#16181b);--ink:light-dark(#16181b,#ecebe7);--soft:light-dark(#5d6168,#a7abb2);--card:light-dark(#ffffff,#22252a);--line:light-dark(#d4d2cc,#353941);--red:#1f7a3d;--red2:light-dark(#17602f,#4cc27a);--yel:#f2b705;--floor:light-dark(#f7f6f2,#2a2d33);--osb:light-dark(#e8d3a6,#5a4b30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;line-height:1.05;margin:0}
+button{font:600 15px Barlow,system-ui,sans-serif;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--red);color:#fff;padding:14px max(4vw,14px) 12px;display:flex;gap:12px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:clamp(30px,6vw,44px)}
+.top p{margin:2px 0 0;font-size:15px;opacity:.92}
+.modes{display:flex;gap:6px}
+.nudge{position:fixed;left:8px;right:8px;bottom:8px;z-index:30;background:var(--bg,Canvas);box-shadow:0 4px 18px rgba(0,0,0,.25);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border:2px solid var(--red);border-radius:10px}
+[hidden]{display:none!important}
+.tools button[aria-pressed=true]#aoPost,.tools button[aria-pressed=true]#aoAdf{background:var(--red);color:#fff;border-color:var(--red)}
+.autoopts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.autoopts span{font-weight:600;font-size:14px}.autoopts button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.qty{margin:8px 0}.imp{display:grid;gap:6px;margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:10px}.imp textarea{font:inherit;font-size:16px;width:100%}.imp small{color:var(--soft)}.qty summary{font-weight:600;cursor:pointer}.qrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}.qrow input{width:72px;font:inherit;padding:4px}
+body{padding-bottom:220px}
+.nudge span{flex-basis:100%;font-weight:600}.nudge small{flex-basis:100%;color:var(--soft)}
+.nudge button{min-width:48px;min-height:44px}
+.modes button{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.modes button[aria-pressed=true]{background:#fff;color:var(--red);border-color:#fff}
+</style>
+<header class="top">
+  <div><h1>Carica il container</h1><p>40' high cube · 12,03 m × 2,35 m alle nervature (2,40 nelle rientranze)</p></div>
+  <div class="modes" role="group" aria-label="Tipo di container">
+    <button id="mFacile" aria-pressed="true">Facile</button>
+    <button id="mDiff" aria-pressed="false">Difficile</button>
+  </div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr)}
+.deck{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,14px)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.st{background:var(--card);border-radius:10px;padding:6px 8px}
+.st b{display:block;font:700 22px "Barlow Condensed",sans-serif;white-space:nowrap}
+.st span{font-size:13px;color:var(--soft)}
+.st.bad b{color:var(--red2)}
+.pal{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;text-align:left;padding:6px 10px;line-height:1.15;border-width:2px}
+.chip small{display:block;font-weight:500;color:var(--soft);font-size:13px}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:1px}
+.chip[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.chip:disabled{opacity:.4}
+.tools{display:flex;gap:6px;overflow-x:auto;margin-top:8px}.tools button{flex:none}
+.info{padding:10px max(4vw,14px) 0;max-width:720px;margin:0 auto}
+.tools .go{background:var(--yel);border-color:var(--yel);color:#16181b}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-top:8px;font-size:14px}
+.opts label{display:flex;flex-direction:column;gap:2px}
+.opts input{width:100%;accent-color:var(--red)}
+.chk{justify-content:center}.chk span{display:flex;gap:8px;align-items:center}.chk input{width:22px;height:22px}.chk small{color:var(--soft)}
+.v3{margin-top:8px}.v3 canvas{display:block;width:100%;height:320px;background:var(--card);border-radius:10px;touch-action:none;cursor:grab}
+.v3b{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}.tip{font-size:13px;color:var(--soft);margin:4px 0 0}
+.hint{font-size:16px!important;font-weight:600;color:var(--ink)!important;background:var(--card);border-left:5px solid var(--yel);border-radius:8px;padding:8px 10px}
+#bAdf[aria-pressed=false]{background:var(--yel);border-color:var(--yel);color:#16181b}
+.side{margin-top:8px;background:var(--card);border-radius:10px;padding:4px}
+.side svg{display:block;width:100%;height:auto}
+.hint{font-size:14px;color:var(--soft);margin:6px 0 0}
+.view{padding:14px max(3vw,10px) 24px;display:flex;justify-content:center;gap:10px}
+.pane{flex:1 1 0;max-width:330px;text-align:center}
+.pane h3{font-size:20px;margin-bottom:4px}
+.pane svg{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none}
+@media(min-width:900px){.wrap{grid-template-columns:400px minmax(0,1fr)}.deck{height:100vh;overflow:auto;border-bottom:0;border-right:1px solid var(--line)}.viewcol{max-height:100vh;overflow:auto}.tools{flex-wrap:wrap}.pal{flex-wrap:wrap;overflow:visible}}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;max-width:92vw;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+</style>
+<div class="wrap">
+  <section class="deck" aria-label="Comandi">
+    <div class="stats">
+      <div class="st"><b id="sPz">0/0</b><span>pezzi</span></div>
+      <div class="st"><b id="sVol">0%</b><span>volume</span></div>
+      <div class="st"><b id="sLen">0 m</b><span>lunghezza</span></div>
+      <div class="st" id="kgBox"><b id="sKg">0 t</b><span>peso</span></div>
+    </div>
+    <div class="pal" id="pal"></div>
+    <div class="tools">
+      <button id="bFrame" class="go">Inserisci pali, traversi e piastre in automatico</button>
+      <button id="bRepeat">Continua il primo piano così</button>
+      <button id="bRepeat1">Continua il secondo piano così</button>
+      <button id="bRow">Fila intera ✓</button>
+      <button id="bRot">Ruota ↻</button>
+      <button id="bAdf">ADF montato</button>
+      <button id="bTip" hidden>Ribalta ⤵</button>
+      <button id="bUndo">Annulla</button>
+      <button id="bDel" hidden>Togli questa</button>
+      <button id="bNext">Metti al primo posto libero</button>
+      <button id="bAuto">Completa in automatico</button><button id="aoPost" type="button">Con pali ✓</button><button id="aoAdf" type="button">ADF montati ✓</button>
+      <button id="bEval" class="go">Valuta il carico</button>
+      <button id="bExport">Copia il carico per Claude</button>
+      <button id="bReset">Svuota</button>
+    </div>
+    
+    
+      <div id="nudge" class="nudge" hidden>
+        <span>Sposta la macchina scelta: <button type="button" id="bNudgeX" style="float:right;min-height:32px">Fatto ✓</button></span>
+        <button data-nd="-1,0,1" aria-label="Tutta a sinistra">⇤</button><button data-nd="-1,0" aria-label="1 cm a sinistra">◀ 1 cm</button><button data-nd="1,0" aria-label="1 cm a destra">1 cm ▶</button><button data-nd="1,0,1" aria-label="Tutta a destra">⇥</button>
+        <button data-nd="0,-1,1" aria-label="Tutta verso il fondo">⤒</button><button data-nd="0,-1" aria-label="1 cm verso il fondo">▲ 1 cm</button><button data-nd="0,1" aria-label="1 cm verso le porte">▼ 1 cm</button><button data-nd="0,1,1" aria-label="Tutta verso le porte">⤓</button>
+        <button type="button" id="bTurn">Gira ↻</button><button type="button" id="bTipSel" hidden>Ribalta ⤵</button><button type="button" id="bNudgeDel" style="background:#c62828;color:#fff;border-color:#c62828">Elimina 🗑</button>
+        <small>Le frecce doppie la fanno scorrere finché tocca qualcosa.</small>
+      </div>
+  </section>
+  <section class="viewcol">
+    <div id="expBox" class="imp" hidden><b>Il tuo carico in testo</b><small>È già copiato: incollalo nella chat con Claude. Se non si è copiato, tieni premuto qui sotto, seleziona tutto e copia.</small><textarea id="expTxt" rows="3" readonly></textarea></div>
+    <details class="imp"><summary><b>Apri un carico da testo</b></summary><small>Incolla qui un testo che inizia con CARICO (per esempio uno che ti manda Claude) per aprirlo nel gioco. Il carico attuale viene sostituito.</small><textarea id="impLoad" rows="3"></textarea><button type="button" id="impLoadGo">Apri questo carico</button></details>
+  <div class="info">
+    <p class="hint" id="hint"></p>
+    <div class="v3"><canvas id="c3" aria-label="Vista 3D del container"></canvas>
+      <div class="v3b"><button id="v3door">Dalle porte</button><button id="v3top">Dall'alto</button><button id="v3side">Di lato</button><button id="b3up">Nascondi sopra</button><button id="b3zi" aria-label="Avvicina">+</button><button id="b3zo" aria-label="Allontana">−</button></div>
+      <p class="tip">Trascina il 3D per girarlo. Per mettere un pezzo usa la pianta qui sotto.</p></div>
+  </div>
+  <div class="view" aria-label="Container visto dall'alto">
+    <div class="pane"><h3>Sotto il soppalco</h3><p class="tip">tocca qui per mettere a terra</p><svg id="p0" data-l="0" viewBox="-30 -26 295 1270"></svg></div>
+    <div class="pane" id="pane1"><h3>Sopra il soppalco</h3><p class="tip">tocca qui per mettere sopra le piastre</p><svg id="p1" data-l="1" viewBox="-30 -26 295 1270"></svg></div>
+  </div>
+  <div class="info">
+    <div class="opts" id="opts">
+      <label>Altezza pali: <b id="vPH">125 cm</b><input type="range" id="iPH" min="60" max="180" value="125"></label>
+      <button id="bBestH" type="button">Trova l'altezza pali migliore</button><label style="display:none"></label>
+      <label>Traverso usato in automatico: <select id="iBW"><option value="235" selected>2,35 m (nervature)</option><option value="240">2,40 m (rientranze)</option></select></label>
+      <label>Strati sopra il soppalco (macchine piccole): <select id="iLV"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option></select></label>
+      <label>Spessore OSB: <select id="iOSB"><option value="2" selected>2 cm</option><option value="3">3 cm</option><option value="4">4 cm</option><option value="5">5 cm</option></select></label>
+      <label>Lunghezza piastra: <b id="vBL">1,22 m</b><input type="range" id="iBL" min="100" max="250" step="1" value="122"></label>
+      <label>Altezza utile del tetto (punto più basso): <b id="vCH">265 cm</b><input type="range" id="iCH" min="250" max="270" value="265"></label>
+      <label class="chk"><span><input type="checkbox" id="iFree"> Quantità libere</span><small>nessun limite per modello: metti quante macchine vuoi (di partenza acceso nel difficile). Il completamento automatico usa sempre le quantità dell'esempio.</small></label>
+      <details class="qty"><summary>Quantità dell'esempio (totale <b id="qtyTot">0</b>)</summary><p class="small">Cambia i numeri per rifare un vostro carico. Vale per il container scelto in alto.</p><div class="imp"><b>Carica la lista dei modelli</b><small>Un PDF, un file di testo o CSV con i nomi dei modelli (e se c'è la quantità sulla stessa riga). Il gioco conta le macchine e prepara il container scelto in alto.</small>
+        <input type="file" id="impFile" accept=".pdf,.txt,.csv,application/pdf,text/plain,text/csv">
+        <textarea id="impTxt" rows="4" placeholder="Oppure incolla qui la lista, es.&#10;MP C3004  12&#10;IM 8000 x 6"></textarea>
+        <button type="button" id="impGo">Leggi la lista incollata</button><p id="impOut" class="small" role="status"></p></div>
+      <div id="qtyList"></div></details>
+      <label class="chk"><span><input type="checkbox" id="iPost" checked> Pali sotto il soppalco</span><small>togli la spunta per i clienti che caricano senza pali: le piastre vanno sopra le macchine, con il cartone, tutte al livello della macchina più alta</small></label>
+    </div>
+    <div class="side" aria-label="Vista laterale"><svg id="side" viewBox="0 0 1203 282"></svg></div>
+  </div>
+  </section>
+</div>
+
+<style>
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px);max-width:1100px;margin:0 auto}
+.band h2{font-size:clamp(26px,4vw,34px);margin-bottom:10px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;padding:0;list-style:none;margin:0}
+.rules li{background:var(--card);border-radius:12px;padding:12px 14px;border-left:5px solid var(--red)}
+.rules.osb li{border-left-color:#c9a25a}
+.chip.wood{background:light-dark(#f6ecd6,#3b3324)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card)}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--soft)}
+dialog{border:0;border-radius:16px;padding:0;max-width:min(520px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:20px}
+.dlg h3{font-size:30px;margin-bottom:6px}
+.dlg ul{padding-left:20px;margin:8px 0}
+.grade{font:700 52px "Barlow Condensed",sans-serif;color:var(--red2);line-height:1}
+</style>
+<section class="band">
+  <h2>Container facile: il soppalco</h2>
+  <ul class="rules osb">
+    <li><b>Come si monta il soppalco.</b> Ogni fila ha 4 pali (due contro le pareti e due in mezzo, spostabili in base alle macchine) e sopra il traverso orizzontale, da 2,35 (sulle nervature) o da 2,40 (nelle rientranze). Si mettono la fila d'inizio e quella a metà, poi la piastra da 1,22. La fila dopo la decide la piastra: va messa dove arriva, metà sotto questa piastra e metà sotto la prossima. Per un container pieno sono circa 21 file, cioè 84 pali.</li>
+    <li><b>Pali solo a terra.</b> Sopra le piastre non ci sono pali: lì le Ricoh A3 stanno 4 in fila, tranne la prima fila al fondo, dove per gli angoli ne stanno 3 (angoli grigi nella pianta).</li>
+    <li><b>Konica C258 sempre sotto.</b> Sopra non ne stanno 4. Due C258 di fila con gli schermi dalla parte opposta si incastrano: il gioco recupera 10 cm (misura da verificare).</li>
+    <li><b>Il soppalco si costruisce a pezzi.</b> I pali li tagliate voi: l'altezza si decide container per container (cursore "Altezza pali" o il pulsante "Trova l'altezza pali migliore"). Sopra i pali vanno sempre un traverso da 5 cm e piastre di OSB (spessore da scegliere nelle opzioni, 2 cm di partenza), larghe quanto il container e lunghe 1,22 m. Il piano di carico è quindi ad altezza pali + 5 cm + OSB; se una piastra si sovrappone all'altra sale dello spessore dell'OSB.</li>
+    <li><b>Si misura il punto più basso.</b> Il container è largo 2,35 m alle nervature e 2,40 nelle rientranze: conta 2,35. Lo stesso per il tetto ondulato: conta il punto più basso.</li>
+    <li><b>Sotto 3 per fila, sopra fino a 4.</b> Sotto ci sono i montanti del soppalco; sopra quattro MP C di 58,7 cm stanno nei 235 cm di larghezza.</li>
+    <li><b>Le macchine alte senza soppalco.</b> Pro 8300S ed Epson non entrano sotto il soppalco: vanno nella zona verso le porte dove il soppalco non c'è.</li>
+    <li><b>Gli spazi non si sprecano.</b> Con il tasto ADF scegli se la macchina parte con l'ADF montato o smontato. Gli ADF smontati diventano pezzi da caricare: si impilano tra loro e riempiono i vuoti.</li>
+    <li><b>I pali di legno.</b> Sotto il soppalco due file di pali dividono il piano in tre corsie: le macchine vanno tra un palo e l'altro.</li>
+  </ul>
+</section>
+<section class="band">
+  <h2>Container difficile: le regole</h2>
+  <ul class="rules">
+    <li><b>Soppalco nella prima parte.</b> Sotto vanno le multifunzione grandi con le cassettiere (Kyocera, Toshiba, MP C2003); sopra ADF e pezzi smontati.</li>
+    <li><b>Il resto a strati.</b> Le stampanti da tavolo si impilano su 2 o 3 strati, con un cartone tra uno strato e l'altro: una macchina può poggiare su due sotto della stessa altezza.</li>
+    <li><b>Sopra solo con appoggio.</b> Una macchina impilata deve poggiare almeno per il 75% su quelle sotto. Una più pesante sopra una più leggera è segnata in rosso.</li>
+    <li><b>Chiusura alle porte.</b> L'ultimo muro si blocca con il telaio di legno a traversi, e i vuoti si riempiono di pluriball.</li>
+  </ul>
+</section>
+<section class="band">
+  <h2>Le misure usate</h2>
+  <p class="note">Larghezza × profondità × altezza dalle schede tecniche dei produttori. Per le multifunzione da terra l'altezza include la cassettiera (stima, circa 100–121 cm). Da sostituire con il vostro file.</p>
+  <div class="scroll"><table><thead><tr><th>Modello</th><th class="n">L cm</th><th class="n">P cm</th><th class="n">H cm</th><th class="n">di cui ADF</th><th class="n">kg</th><th>Container</th></tr></thead><tbody id="tbl"></tbody></table></div>
+</section>
+
+<dialog id="cfDlg"><div class="dlg"><h3>Sei sicuro di voler eliminare?</h3><p id="cfTxt"></p></div><div style="padding:0 20px 20px;display:flex;gap:8px;flex-wrap:wrap"><button id="cfNo" class="go">No, tieni il carico</button><button id="cfYes" style="background:#c62828;color:#fff;border-color:#c62828">Sì, svuota tutto</button></div></dialog>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div><div style="padding:0 20px 20px"><button id="dlgClose">Chiudi</button></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const C={L:1203,W:235,WR:240,H:269,KG:26500,BEAM:5,OSB:2,POST:7,PSTEP:122,TD:8};
+// id, nome, breve, L, P, H (con ADF), kg, niente sopra, container, altezza ADF
+const M=[
+ ['pro8300','Ricoh Pro 8300S','Pro 8300S',114,90,156,413,1,'F',0],
+ ['im8000','Ricoh IM 8000','IM 8000',69,88.3,116,200,0,'F',15],
+ ['mp7503','Ricoh MP 7503','MP 7503',69,80.3,116,200,0,'F',15],
+ ['c3004','Ricoh MP C3004','MP C3004',58.7,68.5,120.5,101,0,'F',13],
+ ['c2504','Ricoh MP C2504','MP C2504',58.7,68.5,116,92,0,'F',13],
+ ['im3000','Ricoh IM 3000','IM 3000',58.7,67.3,116,76,0,'F',13],
+ ['mp2555','Ricoh MP 2555','MP 2555',58.7,68.4,116,76,0,'F',13],
+ ['c2003','Ricoh MP C2003','MP C2003',58.7,68.5,116,81,0,'FD',13],
+ ['c258','Konica Minolta C258','C258',61.5,68.5,115,85,0,'F',13],
+ ['hp776','HP PageWide E77650','HP 776',81,62,118,79,0,'F',13],
+ ['epson','Epson WF-C20590','WF-C20590',67.4,75.7,123,179,1,'F',0],
+ ['proc7200','Ricoh Pro C7200','Pro C7200',132,91,122,560,1,'D',0],
+ ['ta4551','Kyocera TASKalfa 4551ci','TA 4551',65,77,110,130,0,'D',13],
+ ['ta2552','Kyocera TASKalfa 2552ci','TA 2552',60.2,66.5,112,105,0,'D',13],
+ ['ta4012','Kyocera TASKalfa 4012i','TA 4012',59.4,69.6,100,72,0,'D',13],
+ ['ta3010','Kyocera TASKalfa 3010i','TA 3010',59.4,73.8,100,80,0,'D',13],
+ ['tosh','Toshiba e-STUDIO 2515AC','e-S 2515',58.5,64.1,112,95,0,'D',13],
+ ['c307','Ricoh MP C307','MP C307',49.8,58.5,51,46,0,'D',10],
+ ['imc400','Ricoh IM C400','IM C400',49.8,56.1,59,50,0,'D',10],
+ ['mp402','Ricoh MP 402','MP 402',47.6,48.3,51,26,0,'D',10],
+ ['mp501','Ricoh MP 501','MP 501',47.5,50.4,64.5,28,0,'D',10],
+ ['m3655','Kyocera M3655idn','M3655',48,49.5,59,24,0,'D',10],
+ ['sp4510','Ricoh SP 4510','SP 4510',41.9,42.7,48.4,23,0,'D',10],
+ ['p501','Ricoh P 501','P 501',37.5,41.2,31.1,19,0,'D',0],
+ ['p801','Ricoh P 801','P 801',44.3,41,36.6,18,0,'D',0],
+ ['p3055','Kyocera P3055dn','P3055',38,41,32,16,0,'D',0],
+ ['fin4120','Finisher SR4120 / SR4140 (MP 7503, IM 8000)','Finisher SR4120',65.8,73,98,40,0,'FD',0],
+ ['fin5110','Finisher SR5110 (Pro C7200)','Finisher SR5110',99.6,72.9,141.5,135,1,'D',0],
+ ['lct5110','LCT RT5110 (Pro C7200)','LCT 5110',86.5,73,100,185,0,'D',0],
+ ['adf','ADF smontato','ADF',58,50,13,9,0,'',0],
+ ['palo','Palo di legno','Palo',7,7,125,3,1,'',0],
+ ['trav235','Traverso 2,35 m','Traverso 2,35',235,8,5,6,0,'',0],
+ ['trav240','Traverso 2,40 m','Traverso 2,40',240,8,5,6,0,'',0],
+ ['piastra','Piastra OSB','Piastra',235,122,2,14,0,'',0]
+].map((r,i)=>({id:r[0],name:r[1],short:r[2],w:r[3],d:r[4],h:r[5],kg:r[6],noTop:!!r[7],use:r[8],adf:r[9],hue:(i*47)%360}));
+const MB=Object.fromEntries(M.map(m=>[m.id,m]));
+// C258: schermi su lati opposti, due di fila si incastrano in profondità; va sempre sotto
+MB.c258.nest=10;MB.c258.floorOnly=true;
+// stampanti piccole: si possono anche ribaltare (sul fianco o sul retro)
+['p501','p801','p3055','adf'].forEach(id=>MB[id].tip=true);
+// l'ADF si toglie solo sulle A3 grandi: sulle A4 piccole resta montato
+['c307','imc400','mp402','mp501','m3655','sp4510'].forEach(id=>MB[id].adf=0);
+const TIPN=['in piedi','sul fianco','sul retro'];
+const CORNER={w:6,d:18};
+const PLAN={
+ facile:[['fin4120',4],['im8000',6],['mp7503',8],['c3004',22],['c2504',20],['im3000',18],['mp2555',18],['c2003',16],['c258',8],['hp776',4],['epson',2],['pro8300',1]],
+ difficile:[['proc7200',1],['fin5110',1],['lct5110',1],['ta4551',4],['ta2552',6],['ta4012',8],['ta3010',8],['tosh',6],['c2003',6],['c307',30],['imc400',30],['mp402',40],['mp501',30],['m3655',40],['sp4510',50],['p501',50],['p801',50],['p3055',50]]
+};
+const DEFDECK={facile:1203,difficile:1203};const NBOARDS=10;
+let autoFloorH=999,autoRun=false,rowMode=true,travs=[],selT=null,tip=0,LV1=4;const LV0=1;
+let mode='facile',items=[],boards=[],sel=null,selB=null,rot=false,pick=null,nid=1,busy=false,adfOn=true,postsOn=true;
+let postH=125,boardLen=122,CEIL=265,beamW=235;
+const PXL=()=>beamW===240?-(C.WR-C.W)/2:0,PXR=()=>C.W-C.POST-PXL();
+const $=id=>document.getElementById(id);
+const F=()=>mode==='facile';
+const isPalo=i=>i.m==='palo';
+const real=list=>list.filter(i=>!isPalo(i));
+const deck0=()=>postH+C.BEAM+C.OSB;
+const col=(m,up)=>m.id==='palo'?'#8a6a2e':m.id==='adf'?(up?'#d9c9a3':'#bfa977'):`hsl(${m.hue} ${up?45:55}% ${up?70:50}%)`;
+const inter=(a,x,y,w,d)=>Math.max(0,Math.min(a.x+a.w,x+w)-Math.max(a.x,x))*Math.max(0,Math.min(a.y+a.d,y+d)-Math.max(a.y,y));
+const fmt=(v,n=1)=>v.toFixed(n).replace('.',',');
+
+// ---- soppalco: piastre
+const bOver=(y,d)=>boards.filter(b=>b.y<y+d-.01&&b.y+b.len>y+.01);
+function cover(y,d){
+  const bs=bOver(y,d).sort((a,b)=>a.y-b.y);let reach=y;
+  for(const b of bs){if(b.y>reach+.01)break;reach=Math.max(reach,b.y+b.len)}
+  return{ok:reach>=y+d-.01,z:bs.length?Math.max(...bs.map(b=>b.z)):0};
+}
+const deckEnd=()=>boards.reduce((s,b)=>Math.max(s,b.y+b.len),0);
+const CART=1;
+function floorTop(y,len,list){const u=(list||items).filter(i=>i.L===0&&!isPalo(i)&&i.y<y+len&&i.y+i.d>y);return u.length?Math.max(...u.map(i=>i.z+i.h)):0}
+function boardZ(y,len){const ov=bOver(y,len);if(ov.length)return Math.max(...ov.map(b=>b.z))+C.OSB;return postsOn?deck0():floorTop(y,len)+CART+C.OSB}
+function canBoard(y,len){
+  if(y<-.01||y+len>C.L+.01)return'Fuori dal container';
+  if(!postsOn){
+    const u=items.filter(i=>i.L===0&&!isPalo(i)&&i.y<y+len&&i.y+i.d>y);
+    if(!u.length)return'Senza pali la piastra va sopra le macchine: prima carica le macchine sotto';
+    const nt=u.find(i=>MB[i.m].noTop);if(nt)return`Sopra la ${MB[nt.m].short} non si può mettere la piastra`;
+    const top=Math.max(...u.map(i=>i.z+i.h));
+    const area=u.filter(i=>i.z===0).reduce((s,i)=>s+Math.max(0,Math.min(i.y+i.d,y+len)-Math.max(i.y,y))*i.w,0)/(len*C.W);
+    if(area<(y+len>=C.L-1?.3:.6))return`Sotto la piastra ci sono poche macchine (${Math.round(area*100)}% della superficie): non appoggia bene`;
+    return'';
+  }
+  const tall=items.find(i=>i.L===0&&!isPalo(i)&&i.y<y+len&&i.y+i.d>y&&i.z+i.h>postH+.01);
+  if(tall)return`Sotto c'è la ${MB[tall.m].short}, più alta dei pali (${postH} cm)`;
+  if(postsOn){
+    const has=(a,b)=>travs.some(t=>t.y<b&&t.y+C.TD>a);
+    const miss=[];
+    if(!has(y-C.TD,y+12))miss.push('all\'inizio');
+    if(!has(y+len/2-20,y+len/2+20))miss.push('a metà');
+    if(miss.length)return`Prima metti i traversi sotto la piastra (manca ${miss.join(', ')})`;
+  }
+  return'';
+}
+function addBoard(y,len){boards.push({id:nid++,y,len,z:boardZ(y,len)});if(!postsOn)levelBoards()}
+// senza pali: con il cartone tutte le piastre vanno al livello del punto più alto (niente scalini)
+function levelBoards(){
+  if(!boards.length)return;
+  const Z=Math.max(...boards.map(b=>b.z));
+  const up=items.filter(i=>i.L===1);
+  const oldBase=new Map(up.map(i=>[i,cover(i.y,i.d).z]));
+  for(const b of boards)b.z=Z;
+  for(const i of up){const d=Z-oldBase.get(i);if(d>0)i.z+=d;i.warn=i.z+i.h>CEIL+.01?'Tocca il tetto':i.warn}
+}
+function autoBoards(ext){
+  let y=deckEnd();
+  while(y<ext-1){let by=y;if(by+boardLen>C.L)by=C.L-boardLen;if(canBoard(by,boardLen))break;addBoard(by,boardLen);y=by+boardLen}
+}
+function placeBoard(ty){
+  const len=boardLen,y0=ty-len/2;
+  const cand=[0,C.L-len,...boards.flatMap(b=>[b.y+b.len,b.y-len,b.y+b.len-len]),...travs.flatMap(t=>[t.y,t.y+C.TD/2])].filter(v=>v>=0&&v+len<=C.L);
+  let y=Math.max(0,Math.min(C.L-len,Math.round(y0)));
+  const near=cand.filter(v=>Math.abs(v-y0)<=70).sort((a,b)=>Math.abs(a-y0)-Math.abs(b-y0))[0];
+  if(near!==undefined)y=near;
+  const why=canBoard(y,len);if(why){toast(why);return}
+  addBoard(y,len);
+  const ov=boards[boards.length-1].z>deck0();
+  const nb=boards[boards.length-1];
+  toast((ov?`Piastra sovrapposta: qui il piano sale di ${C.OSB} cm. `:'Piastra messa. ')+`Ora metti la fila di pali dove arriva: a ${fmt((nb.y+nb.len)/100,2)} m`);
+  render();
+}
+
+function placeTrav(ty){
+  const w=pick==='trav240'?240:235;
+  const ys=[...new Set(items.filter(isPalo).map(i=>i.y))].filter(y=>!travs.some(t=>Math.abs(t.y-y)<C.TD)).sort((a,b)=>Math.abs(a-ty)-Math.abs(b-ty));
+  if(!ys.length){toast('Prima metti i pali: uno a sinistra e uno a destra (meglio 4 per fila)');return}
+  const y=ys[0];if(Math.abs(y-ty)>80){toast('Tocca vicino a una fila di pali');return}
+  const why=travWhy(items,y,w);if(why){toast(why);return}
+  addTrav(y,w);toast(`Traverso ${w===240?'2,40':'2,35'} messo`);render();
+}
+// ---- controllo di un pezzo
+function nests(it,pc,x,y){
+  const n=MB[pc.m].nest;if(!n||it.m!==pc.m||it.r!==pc.r)return false;
+  const ox=Math.min(it.x+it.w,x+pc.w)-Math.max(it.x,x),oy=Math.min(it.y+it.d,y+pc.d)-Math.max(it.y,y);
+  return pc.r?(ox<=n+.01&&oy>0):(oy<=n+.01&&ox>0);
+}
+function probe(list,pc,x,y,L){
+  if(pc.m==='palo'&&(x<PXL()-.01||x>PXR()+.01||y<-.01||y+pc.d>C.L+.01))return{ok:false,why:'Fuori dal container'};
+  if(pc.m!=='palo'&&(x<-.01||y<-.01||x+pc.w>C.W+.01||y+pc.d>C.L+.01))return{ok:false,why:'Fuori dal container'};
+  if(pc.m==='palo'){
+    if(L!==0)return{ok:false,why:'I pali vanno a terra, sotto le piastre'};
+    for(const it of list)if(it.L===0&&inter(it,x,y,pc.w,pc.d)>.01)return{ok:false,why:'Spazio già occupato'};
+    return{ok:true,z:0,L:0,lvl:1,warn:''};
+  }
+  if(y<CORNER.d&&(x<CORNER.w-.01||x+pc.w>C.W-CORNER.w+.01))return{ok:false,why:'Qui c\'è l\'angolo del fondo: in prima fila ne stanno solo 3'};
+  if(L===1&&MB[pc.m].floorOnly)return{ok:false,why:`La ${MB[pc.m].short} va sempre sotto`};
+  let base=0,top=CEIL;
+  if(L===1){const cv=cover(y,pc.d);if(!cv.ok)return{ok:false,why:'Qui non ci sono piastre: mettile prima'};base=cv.z}
+  else if(!postsOn&&bOver(y,pc.d).length)top=Math.min(...bOver(y,pc.d).map(b=>b.z))-C.OSB-CART;
+  else if(bOver(y,pc.d).length||travs.some(t=>t.y<y+pc.d&&t.y+C.TD>y))top=postH;
+  if(L===0)for(const it of list)if(isPalo(it)&&inter(it,x,y,pc.w,pc.d)>.01)return{ok:false,why:'C\'è un palo'};
+  let z=base;const ov=[];
+  for(const it of list){if(it.L!==L||isPalo(it))continue;if(nests(it,pc,x,y))continue;const a=inter(it,x,y,pc.w,pc.d);if(a>.5){ov.push([it,a]);z=Math.max(z,it.z+it.h)}}
+  if(ov.length&&F()&&!pc.isAdf)return{ok:false,why:'Spazio già occupato'};
+  if(z+pc.h>top+.01)return{ok:false,why:z===base?`Troppo alta qui: ${Math.round(pc.h)} cm, spazio ${Math.round(top-base)} cm`:'Non ci sta in altezza'};
+  if(z===base)return{ok:true,z,L,lvl:1,warn:''};
+  const sup=ov.filter(([it])=>Math.abs(it.z+it.h-z)<.5);
+  if(pc.isAdf&&autoRun&&L===0&&!F()&&z+pc.h>autoFloorH+.01)return{ok:false,why:'auto: oltre il livello del primo piano'};
+  if(!pc.isAdf){const lv=1+Math.max(...sup.map(([it])=>it.lvl));const mx=L===0?99:(autoRun?LV1:99);
+    if(autoRun&&L===0&&!F()){if(!isSmall(pc.m))return{ok:false,why:'auto: grandi solo a terra'};if(z+pc.h>autoFloorH+.01)return{ok:false,why:'auto: oltre il livello del primo piano'}}
+    if(autoRun&&L===0&&F())return{ok:false,why:'auto'};
+    if(lv>mx)return{ok:false,why:L===0?'Al primo piano le macchine non si impilano: sopra vanno le piastre':`Sopra il soppalco massimo ${mx} strati`}}
+  const nt=pc.isAdf?null:sup.find(([it])=>MB[it.m].noTop);
+  if(nt)return{ok:false,why:`Sopra la ${MB[nt[0].m].short} non si carica niente`};
+  const r=sup.reduce((s,[,a])=>s+a,0)/(pc.w*pc.d);
+  if(r<.75)return{ok:false,why:`Appoggio insufficiente (${Math.round(r*100)}%)`};
+  const minKg=Math.min(...sup.map(([it])=>it.kg));
+  return{ok:true,z,L,lvl:1+Math.max(...sup.map(([it])=>it.lvl)),warn:!pc.isAdf&&pc.kg>minKg?'Più pesante della macchina sotto':''};
+}
+function piece(m,r,adf,t){t=m.tip?(t||0):0;const off=m.adf&&!adf;let a=m.w,b=m.d,c=m.id==='palo'?postH:m.h-(off?m.adf:0);
+  if(t===1)[a,c]=[c,a];else if(t===2)[b,c]=[c,b];
+  const[w,d]=r?[b,a]:[a,b];return{m:m.id,r:!!r,t,w,d,h:c,kg:m.kg-(off?8:0),isAdf:m.id==='adf',adfOn:!!m.adf&&!off}}
+const FREE={facile:false,difficile:true};
+const isMach=id=>!['adf','palo','piastra','trav235','trav240'].includes(id);
+const qty=id=>(FREE[mode]&&isMach(id))||id==='palo'||id==='piastra'||id==='trav235'||id==='trav240'?Infinity:id==='adf'?items.filter(i=>MB[i.m].adf&&!i.adfOn).length:(PLAN[mode].find(p=>p[0]===id)||[0,0])[1];
+const left=id=>qty(id)-items.filter(i=>i.m===id).length;
+const add=(list,pc,x,y,p)=>{const it={id:nid++,m:pc.m,r:!!pc.r,t:pc.t||0,x,y,z:p.z,w:pc.w,d:pc.d,h:pc.h,kg:pc.kg,lvl:p.lvl,L:p.L,warn:p.warn,adfOn:pc.adfOn};list.push(it);return it};
+
+function placeAt(tx,ty,L){
+  if(pick==='piastra'){placeBoard(ty);return}
+  if(pick==='trav235'||pick==='trav240'){placeTrav(ty);return}
+  const m=MB[pick],pc=piece(m,rot,adfOn,tip),w=pc.w,d=pc.d;
+  const x0=tx-w/2,y0=ty-d/2;
+  const same=items.filter(i=>i.L===L);
+  const hit=same.some(i=>!isPalo(i)&&tx>=i.x&&tx<=i.x+i.w&&ty>=i.y&&ty<=i.y+i.d);
+  const near=same.filter(i=>Math.abs(i.x+i.w/2-tx)<120&&Math.abs(i.y+i.d/2-ty)<120);
+  const xs=new Set(pick==='palo'?[PXL(),PXR()]:[0,C.W-w]),ys=new Set([0,C.L-d]);
+  for(const b of boards){ys.add(b.y);ys.add(b.y+b.len);ys.add(b.y+b.len-d)}
+  if(pick==='palo'){travs.forEach(t=>ys.add(t.y));wantedYs().forEach(v=>ys.add(v));items.filter(isPalo).forEach(i=>ys.add(i.y));postXs().forEach(v=>xs.add(v))}
+  for(const i of near){[i.x,i.x+i.w,i.x-w,i.x+i.w-w].forEach(v=>xs.add(v));[i.y,i.y+i.d,i.y-d,i.y+i.d-d].forEach(v=>ys.add(v))}
+  const X=[],Y=[];
+  for(let k=-40;k<=40;k+=5){X.push(Math.round(x0+k));Y.push(Math.round(y0+k))}
+  xs.forEach(v=>{if(Math.abs(v-x0)<=60)X.push(v)});ys.forEach(v=>{if(Math.abs(v-y0)<=60)Y.push(v)});
+  let best=null;
+  for(const x of X)for(const y of Y){
+    const p=probe(items,pc,x,y,L);if(!p.ok)continue;
+    const base=L===1?cover(y,d).z:0;
+    const s=Math.hypot(x-x0,y-y0)+(hit&&p.z===base?250:0)+(!hit&&p.z>base?250:0)+(p.warn?40:0);
+    if(!best||s<best.s)best={s,x,y,p};
+  }
+  if(!best){
+    const on=items.filter(i=>i.L===L&&tx>=i.x&&tx<=i.x+i.w&&ty>=i.y&&ty<=i.y+i.d).sort((a,b)=>b.z-a.z)[0];
+    if(on){pick=null;sel=on.id;selB=null;selT=null;render();toast('Macchina selezionata: usa le frecce o Ruota');return}
+    const p=probe(items,pc,Math.max(0,Math.min(C.W-w,x0)),Math.max(0,Math.min(C.L-d,y0)),L);toast(p.why||'Qui non entra');return}
+  let nw=null;
+  if(rowMode&&pick!=='palo'){let n=0;
+    for(let x=0;x<=C.W-pc.w+.01&&left(pick)>0;x+=1){const p=probe(items,pc,x,best.y,L);if(p.ok&&!p.warn&&Math.abs(p.z-best.p.z)<.5){nw=add(items,pc,x,best.y,p);n++;x+=pc.w-1}}
+    if(n)toast(`Messe ${n} in fila`);
+  }
+  if(!nw)nw=add(items,pc,best.x,best.y,best.p);
+  sel=nw.id;selB=null;selT=null;
+  if(best.p.warn)toast(best.p.warn);
+  if(left(pick)<=0)pick=null;
+  render();
+}
+function prefOr(m,L){
+  if(m.w===m.d)return[false];
+  if(L===0&&postsOn&&boards.length)return[false,true];
+  const We=C.W;
+  const a=Math.floor(We/m.w)/m.d,b=Math.floor(We/m.d)/m.w;
+  return Math.abs(a-b)<1e-6?[false,true]:a>b?[false]:[true];
+}
+function packOne(list,m,all,levels){
+  let best=null;
+  for(const L of (levels||[0,1]))for(const t of (m.tip?[0,1,2]:[0]))for(const r of ((all||!F()||t)?(m.w===m.d&&!t?[false]:[false,true]):prefOr(m,L))){
+    const pc=piece(m,r,adfOn,t),w=pc.w,d=pc.d;
+    const pool=list.filter(i=>i.L===L);
+    const ys=[...new Set([0,...boards.flatMap(b=>[b.y,b.y+b.len]),...pool.flatMap(i=>[i.y,i.y+i.d,i.y+i.d-(MB[i.m].nest||0)])])].filter(y=>y+d<=C.L).sort((a,b)=>a-b);
+    for(const y of ys){
+      if(best&&y+d>best.k)break;
+      const band=pool.filter(i=>i.y<y+d&&i.y+i.d>y);
+      const xs=[...new Set([0,C.W-w,...(y<CORNER.d?[CORNER.w,C.W-CORNER.w-w]:[]),...band.flatMap(i=>[i.x,i.x+i.w,i.x-w,i.x+i.w-w,i.x+i.w-(MB[i.m].nest||0)])])].filter(x=>x>=0&&x+w<=C.W+.01);
+      let found=null;
+      for(const x of xs){const p=probe(band,pc,x,y,L);if(p.ok&&!p.warn&&(!found||p.z<found.p.z||(p.z===found.p.z&&x<found.x)))found={x,y,pc,p,k:y+d}}
+      if(found){if(!best||found.k<best.k-.01||(Math.abs(found.k-best.k)<.01&&found.p.z<best.p.z))best=found;break}
+    }
+  }
+  if(!best&&!all)return packOne(list,m,true,levels);
+  return best;
+}
+function queue(list){
+  const q=PLAN[mode].flatMap(([id,n])=>Array(Math.max(0,n-list.filter(i=>i.m===id).length)).fill(id));
+  q.sort((a,b)=>{const A=MB[a],B=MB[b];return (F()?(A.h>postH)-(B.h>postH):((B.h>postH-40)-(A.h>postH-40))||(B.noTop-A.noTop))||(B.w*B.d*B.h-A.w*A.d*A.h)});
+  return q;
+}
+// ---- struttura: file di pali -> traversi -> piastre
+const filaPosts=(list,ty)=>list.filter(i=>isPalo(i)&&i.y<ty+C.TD+2&&i.y+i.d>ty-2);
+function travWhy(list,y,w){
+  if(y<-.01||y+C.TD>C.L+.01)return'Fuori dal container';
+  if(travs.some(t=>t.y<y+C.TD-.01&&t.y+C.TD>y+.01))return'Qui c\'è già un traverso';
+  const ps=filaPosts(list,y);
+  if(!ps.some(i=>i.x<C.W/4))return'Prima metti il palo a sinistra (contro la parete)';
+  if(!ps.some(i=>i.x>C.W*3/4))return'Prima metti il palo a destra (contro la parete)';
+  const tall=list.find(i=>i.L===0&&!isPalo(i)&&i.y<y+C.TD&&i.y+i.d>y&&i.z+i.h>postH+.01);
+  if(tall)return`Sotto c'è la ${MB[tall.m].short}, più alta dei pali`;
+  return'';
+}
+function addTrav(y,w){travs.push({id:nid++,y,w});travs.sort((a,b)=>a.y-b.y)}
+function filaYs(ext){
+  const out=[],L=boardLen,H=L/2;let b=0;
+  while(true){let by=b*L;if(by>=ext-1)break;if(by+L>C.L)by=C.L-L;
+    for(const v of [by,by+H-C.TD/2,by+L-C.TD/2])out.push(Math.max(0,Math.min(C.L-C.TD,v)));
+    if(by+L>=C.L-.5)break;b++}
+  const u=[];for(const v of out.sort((a,b)=>a-b))if(!u.length||v-u[u.length-1]>C.TD+1)u.push(v);
+  return u;
+}
+function wantedYs(){
+  const L=boardLen,T=C.TD,cl=v=>Math.max(0,Math.min(C.L-T,v)),out=[];
+  if(!boards.length)out.push(0,L/2-T/2);
+  for(const b of [...boards].sort((a,b)=>a.y-b.y))out.push(cl(b.y),cl(b.y+b.len/2-T/2),cl(b.y+b.len-T/2));
+  const e=deckEnd();if(boards.length&&e<C.L-1)out.push(cl(Math.min(e,C.L-L)+L/2-T/2));
+  const u=[];for(const v of out.sort((a,b)=>a-b))if(!u.some(w=>Math.abs(w-v)<=T+1))u.push(v);
+  return u;
+}
+const endMissing=()=>boards.filter(b=>!travs.some(t=>t.y<b.y+b.len+2&&t.y+C.TD>b.y+b.len-2)).length;
+function postXs(){const l=PXL(),r=PXR(),st=(r-l)/3;return[l,l+st,l+2*st,r]}
+function addFila(list,y,wallsOnly){
+  const pc=piece(MB.palo,false,true);let n=0;
+  for(const x0 of postXs()){
+    const wall=x0<1||x0>C.W-C.POST-1;
+    if(wallsOnly&&!wall)continue;
+    if(filaPosts(list,y).some(i=>Math.abs(i.x-x0)<(wall?20:45)))continue;
+    const band=list.filter(i=>i.L===0&&!isPalo(i)&&i.y<y+C.POST&&i.y+i.d>y);
+    const xs=[x0];if(!wall){for(let k=1;k<=40;k++)xs.push(x0+k,x0-k);band.forEach(i=>xs.push(i.x+i.w,i.x-C.POST))}
+    for(const x of xs)if(probe(list,pc,x,y,0).ok){add(list,pc,x,y,{z:0,L:0,lvl:1,warn:''});n++;break}
+  }
+  return n;
+}
+function autoFrame(list,ext){
+  if(!postsOn){autoBoards(ext);return}
+  const w=beamW;
+  for(const y of filaYs(ext)){addFila(list,y,!F());if(!travWhy(list,y,w))addTrav(y,w)}
+  autoBoards(ext);
+}
+function autoPosts(list){for(const t of travs)addFila(list,t.y)}
+const isSmall=id=>MB[id].h<80;
+function autoPostH(){
+  const hs=PLAN[mode].map(([id])=>MB[id]).filter(m=>!isSmall(m.id)).map(m=>m.h-(m.adf&&!adfOn?m.adf:0)).filter(h=>h<=125);
+  return hs.length?Math.ceil(Math.max(...hs)):postH;
+}
+async function packAll(list,live){autoRun=true;try{return await packAll0(list,live)}finally{autoRun=false}}
+async function packAll0(list,live){
+  let n=0,miss=0;const missed=[];
+  const run=async(ids,lv)=>{for(const id of ids){const m=MB[id],b=packOne(list,m,false,lv);if(b)add(list,b.pc,b.x,b.y,b.p);else{miss++;missed.push(id)}if(++n%6===0){if(live)render();await new Promise(r=>setTimeout(r,0))}}};
+  const keep=items;items=list;
+  try{
+    // schema di Gabriele: primo piano = macchine grandi in fila + piccole impilate nei buchi fino alla stessa altezza + ADF negli spazi;
+    // piastre tutte allo stesso livello; secondo piano = piccole a strati, le più pesanti sotto.
+    let q=queue(list);
+    q=F()?q.sort((a,b)=>(!!MB[b].floorOnly-!!MB[a].floorOnly)||MB[b].kg-MB[a].kg||(a<b?-1:a>b?1:0))
+         :q.sort((a,b)=>(isSmall(a)-isSmall(b))||(isSmall(a)?MB[b].kg-MB[a].kg:(MB[b].w*MB[b].d-MB[a].w*MB[a].d))||(a<b?-1:a>b?1:0));
+    // nel difficile le grandi su cui non si carica niente (Pro) vanno al secondo piano, come fa Gabriele
+    const upTop=F()?[]:q.filter(id=>MB[id].noTop&&!isSmall(id));
+    const big=q.filter(id=>!isSmall(id)&&!upTop.includes(id)),small=q.filter(id=>isSmall(id));
+    autoFloorH=postsOn?postH:(()=>{const hs=big.map(id=>piece(MB[id],false,adfOn).h).filter(h=>h<=125);return hs.length?Math.max(...hs):115})();
+    if(postsOn&&!boards.length)autoFrame(list,DEFDECK[mode]);
+    await run(big,[0]);
+    if(!F())await run(small,[0]);
+    const due0=list.filter(i=>MB[i.m].adf&&!i.adfOn).length-list.filter(i=>i.m==='adf').length;
+    await run(Array(Math.max(0,due0)).fill('adf'),[0,1]);
+    if(!postsOn&&!boards.length){
+      const fe=Math.max(0,...list.filter(i=>i.L===0).map(i=>i.y+i.d));
+      for(let y=0;y<C.L-1&&boards.length<NBOARDS;){let ok=false;for(let k=0;k<=80;k+=5){const by=Math.min(y+k,C.L-boardLen);if(by>fe-20)break;if(!canBoard(by,boardLen)){addBoard(by,boardLen);y=by+boardLen;ok=true;break}if(by>=C.L-boardLen)break}if(!ok)y+=20}
+      levelBoards();
+    }
+    const rest=upTop.concat(missed.splice(0));miss=0;
+    const restQ=F()?rest.filter(id=>id!=='adf'):rest.filter(id=>id!=='adf').sort((a,b)=>MB[b].kg-MB[a].kg||(a<b?-1:a>b?1:0));
+    await run(F()?restQ:restQ,F()?undefined:[1]);
+    if(F()){} 
+    if(postsOn)for(const t of travs)addFila(list,t.y);
+    const due=list.filter(i=>MB[i.m].adf&&!i.adfOn).length-list.filter(i=>i.m==='adf').length;
+    await run(Array(Math.max(0,due)).fill('adf'));
+  }finally{items=keep}
+  return miss;
+}
+function gaps(list){if(!postsOn||!boards.length)return 0;let n=0;for(const t of travs)n+=Math.max(0,4-filaPosts(list,t.y).length);return n+endMissing()}
+function stats(list0){
+  const list=real(list0);
+  const adfDue=list.filter(i=>MB[i.m].adf&&!i.adfOn).length;
+  const tot=PLAN[mode].reduce((s,p)=>s+p[1],0)+adfDue;
+  const vol=list.reduce((s,i)=>s+i.w*i.d*i.h,0)/(C.L*C.W*CEIL);
+  const len=list.reduce((s,i)=>Math.max(s,i.y+i.d),0);
+  const kg=list.reduce((s,i)=>s+i.kg,0)+boards.length*MB.piastra.kg+list0.filter(isPalo).length*3;
+  const flr=list.filter(i=>i.L===0&&i.z===0).reduce((s,i)=>s+i.w*i.d,0);
+  const empty=len?Math.max(0,1-flr/(len*C.W)):0;
+  return{tot,n:list.length,vol,len,kg,warn:list.filter(i=>i.warn).length,pali:list0.filter(isPalo).length,gap:gaps(list0),empty};
+}
+
+// ---- spazi vuoti tra le macchine (da riempire)
+function voids(L){
+  const list=items.filter(i=>i.L===L&&!isPalo(i)&&i.lvl===1);const out=[];
+  for(const a of list){
+    let right=C.W-(a.x+a.w),rb=null;
+    for(const b of items.filter(i=>i.L===L&&i!==a)){if(b.x>=a.x+a.w-.5&&Math.min(a.y+a.d,b.y+b.d)-Math.max(a.y,b.y)>a.d*.3){const g=b.x-(a.x+a.w);if(g<right){right=g;rb=b}}}
+    if(right>1.5&&right<60)out.push({x:a.x+a.w,y:a.y+a.d*.2,w:right,d:a.d*.6,t:Math.round(right)});
+    if(a.x>1.5&&a.x<60&&!items.some(b=>b.L===L&&b!==a&&b.x+b.w<=a.x+.5&&Math.min(a.y+a.d,b.y+b.d)-Math.max(a.y,b.y)>a.d*.3))out.push({x:0,y:a.y+a.d*.2,w:a.x,d:a.d*.6,t:Math.round(a.x)});
+    let back=Infinity;
+    for(const b of items.filter(i=>i.L===L&&i!==a)){if(b.y>=a.y+a.d-(MB[a.m].nest||0)-.5&&Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>a.w*.3)back=Math.min(back,Math.max(0,b.y-(a.y+a.d)))}
+    if(back>1.5&&back<60)out.push({x:a.x+a.w*.2,y:a.y+a.d,w:a.w*.6,d:back,t:Math.round(back)});
+  }
+  return out;
+}
+
+// ---- pianta
+function pane(L){
+  const list=items.filter(i=>i.L===L).sort((a,b)=>a.z-b.z);
+  const len=Math.max(0,...items.filter(i=>!isPalo(i)).map(i=>i.y+i.d));
+  let g=`<defs><pattern id="hv${L}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fff3c4"/><line x1="0" y1="0" x2="0" y2="8" stroke="#e0a400" stroke-width="3"/></pattern></defs>`;
+  g+=`<rect x="-6.5" y="-4" width="${C.W+13}" height="${C.L+8}" rx="4" fill="#6b6f76"/>`;
+  for(let y=0;y<C.L;y+=30)g+=`<rect x="-2.5" y="${y}" width="2.5" height="15" fill="var(--floor)"/><rect x="${C.W}" y="${y}" width="2.5" height="15" fill="var(--floor)"/>`;
+  g+=`<rect x="0" y="0" width="${C.W}" height="${C.L}" fill="${L===1?'var(--bg)':'var(--floor)'}"/>`;
+  if(L===1)for(const b of [...boards].sort((a,b)=>a.z-b.z))g+=`<rect x="0" y="${b.y}" width="${C.W}" height="${b.len}" fill="${b.z>deck0()?'#d9bc80':'var(--osb)'}" stroke="${selB===b.id?'var(--yel)':'#a8874a'}" stroke-width="${selB===b.id?4:1.5}"/><text x="${C.W-4}" y="${b.y+14}" font-size="11" text-anchor="end" fill="#6b5326">piastra · ${b.z} cm</text>`;
+  if(L===1)for(const t of travs)g+=`<line x1="0" x2="${C.W}" y1="${t.y+C.TD/2}" y2="${t.y+C.TD/2}" stroke="#5a3f12" stroke-width="2" stroke-dasharray="6 4" opacity=".7"/>`;
+  if(L===1&&!boards.length)g+=`<text x="${C.W/2}" y="120" font-size="13" text-anchor="middle" fill="var(--soft)">Nessuna piastra:</text><text x="${C.W/2}" y="138" font-size="13" text-anchor="middle" fill="var(--soft)">prima pali e traversi, poi "Piastra"</text>`;
+  if(L===0)for(const b of boards)g+=`<rect x="0" y="${b.y}" width="${C.W}" height="${b.len}" fill="#c9a25a" fill-opacity=".1"/>`;
+  if(L===0&&len)g+=`<rect x="0" y="0" width="${C.W}" height="${len}" fill="url(#hv0)" opacity=".55"/>`;
+  for(let k=100;k<C.L;k+=100)g+=`<line x1="0" x2="${C.W}" y1="${k}" y2="${k}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="-9" y="${k+4}" font-size="11" text-anchor="end" fill="var(--soft)">${k/100}</text>`;
+  g+=`<rect x="0" y="0" width="${CORNER.w}" height="${CORNER.d}" fill="#555"/><rect x="${C.W-CORNER.w}" y="0" width="${CORNER.w}" height="${CORNER.d}" fill="#555"/>`;
+  g+=`<text x="${C.W/2}" y="-10" font-size="13" text-anchor="middle" fill="var(--soft)" font-weight="600">FONDO</text><text x="${C.W/2}" y="${C.L+20}" font-size="13" text-anchor="middle" fill="var(--soft)" font-weight="600">PORTE</text>`;
+  for(const t of travs){const tx=t.w===240?-(C.WR-C.W)/2:0;g+=`<rect x="${tx}" y="${t.y}" width="${t.w}" height="${C.TD}" fill="#9b7433" fill-opacity="${L===0?.55:.9}" stroke="${selT===t.id?'var(--yel)':'#5a3f12'}" stroke-width="${selT===t.id?3:1}"/>`}
+  for(const i of list.filter(isPalo))g+=`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.d}" fill="#7a5a22" stroke="${sel===i.id?'var(--yel)':'#3b2a0e'}" stroke-width="${sel===i.id?3:1}"/>`;
+  for(const i of list.filter(i=>!isPalo(i))){
+    const m=MB[i.m],up=i.lvl>1,fs=Math.min(12,i.w/5.4);
+    g+=`<rect x="${i.x}" y="${i.y}" width="${i.w}" height="${i.d}" fill="${col(m,up)}" stroke="${i.warn?'#d11':sel===i.id?'var(--yel)':'#1d1f22'}" stroke-width="${i.warn||sel===i.id?3:1.2}" ${up?'stroke-dasharray="5 3"':''}/>`;
+    g+=`<text x="${i.x+i.w/2}" y="${i.y+i.d/2}" font-size="${fs}" text-anchor="middle" fill="#111" font-weight="700">${m.short}</text>`;
+    const sub=[up?i.lvl+'° strato':'',m.adf&&!i.adfOn?'senza ADF':''].filter(Boolean).join(' · ');
+    if(sub)g+=`<text x="${i.x+i.w/2}" y="${i.y+i.d/2+fs+1}" font-size="${fs*.8}" text-anchor="middle" fill="#222">${sub}</text>`;
+  }
+  for(const v of voids(L))if(v.w>=6&&v.d>=6||v.t>=4){const vx=v.x+v.w/2,vy=v.y+v.d/2;g+=`<g><rect x="${vx-11}" y="${vy-6.5}" width="22" height="13" rx="3" fill="#e0a400"/><text x="${vx}" y="${vy+4}" font-size="9.5" text-anchor="middle" fill="#111" font-weight="700">${v.t}</text></g>`}
+  return g;
+}
+
+// ---- vista 3D in prospettiva
+let cam={yaw:0,pitch:.2,dist:950,zoom:1},hideUp=false;
+function preset(p){if(p==='door')cam={yaw:0,pitch:.2,dist:950,zoom:1};if(p==='top')cam={yaw:-.35,pitch:1.25,dist:1500,zoom:1};if(p==='side')cam={yaw:1.25,pitch:.32,dist:1150,zoom:1};draw3d()}
+function draw3d(){
+  const cv=$('c3'),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+  const dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+  g.fillStyle=dark?'#1d2023':'#f3f1ec';g.fillRect(0,0,W,H);
+  const T=[C.W/2,110,C.L/2];
+  const E=[T[0]+cam.dist*Math.sin(cam.yaw)*Math.cos(cam.pitch),T[1]+cam.dist*Math.sin(cam.pitch),T[2]+cam.dist*Math.cos(cam.yaw)*Math.cos(cam.pitch)];
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nrm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const f=nrm(sub(T,E)),r=nrm(cr(f,[0,1,0])),u=cr(r,f),FL=H*1.15*cam.zoom;
+  const P=p=>{const d=sub(p,E);const zc=dot(d,f);return[W/2+dot(d,r)/zc*FL,H/2-dot(d,u)/zc*FL,zc]};
+  const poly=(pts,fill,stroke,lw,alpha)=>{const q=pts.map(P);if(q.some(v=>v[2]<5))return;g.beginPath();q.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath();g.globalAlpha=alpha??1;if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1;g.stroke()}g.globalAlpha=1};
+  // pareti (solo quelle dietro al carico) con nervature
+  const wall=dark?'#5a3a33':'#b5523c',wall2=dark?'#4a2f2a':'#9c4432';
+  if(E[2]>0){poly([[0,0,0],[C.W,0,0],[C.W,CEIL,0],[0,CEIL,0]],wall);for(let x=0;x<C.W;x+=24)poly([[x,0,0],[x+12,0,0],[x+12,CEIL,0],[x,CEIL,0]],wall2)}
+  if(E[0]>0){poly([[0,0,0],[0,0,C.L],[0,CEIL,C.L],[0,CEIL,0]],wall);for(let z=0;z<C.L;z+=30)poly([[0,0,z],[0,0,z+15],[0,CEIL,z+15],[0,CEIL,z]],wall2)}
+  if(E[0]<C.W){poly([[C.W,0,0],[C.W,0,C.L],[C.W,CEIL,C.L],[C.W,CEIL,0]],wall);for(let z=0;z<C.L;z+=30)poly([[C.W,0,z],[C.W,0,z+15],[C.W,CEIL,z+15],[C.W,CEIL,z]],wall2)}
+  if(E[1]>0){
+    poly([[0,0,0],[C.W,0,0],[C.W,0,C.L],[0,0,C.L]],dark?'#3a3d42':'#4b4e54');
+    const len=Math.max(0,...items.filter(i=>i.L===0&&!isPalo(i)).map(i=>i.y+i.d));
+    if(len)poly([[0,.2,0],[C.W,.2,0],[C.W,.2,len],[0,.2,len]],'#f0b400',null,0,.85);
+    for(let z=100;z<C.L;z+=100)poly([[0,.4,z],[C.W,.4,z],[C.W,.4,z+1.5],[0,.4,z+1.5]],'rgba(255,255,255,.35)');
+  }
+  // scatole
+  const box=(b)=>{
+    const faces=[[[0,1,0],[[0,1,0],[1,1,0],[1,1,1],[0,1,1]]],[[0,0,1],[[0,0,1],[1,0,1],[1,1,1],[0,1,1]]],[[0,0,-1],[[0,0,0],[1,0,0],[1,1,0],[0,1,0]]],[[1,0,0],[[1,0,0],[1,0,1],[1,1,1],[1,1,0]]],[[-1,0,0],[[0,0,0],[0,0,1],[0,1,1],[0,1,0]]]];
+    let best=null;
+    for(const[n,vs]of faces){
+      const pts=vs.map(v=>[b.x+v[0]*b.w,b.y+v[1]*b.h,b.z+v[2]*b.d]);
+      const c=pts.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4,s[2]+p[2]/4],[0,0,0]);
+      if(dot(n,sub(E,c))<=0)continue;
+      const sh=n[1]===1?1.12:n[2]!==0?.92:.74;
+      poly(pts,shade(b.c,sh),b.warn?'#d11':'rgba(0,0,0,.55)',b.warn?2:.8,b.a);
+      if(b.label){const q=pts.map(P);if(q.some(v=>v[2]<5))continue;const area=Math.abs(q.reduce((s,p,i)=>{const o=q[(i+1)%4];return s+p[0]*o[1]-o[0]*p[1]},0))/2;if(!best||area>best.area)best={area,q}}
+    }
+    if(b.label&&best&&best.area>260){
+      const cx=best.q.reduce((s,p)=>s+p[0],0)/4,cy=best.q.reduce((s,p)=>s+p[1],0)/4;
+      const fs=Math.max(8,Math.min(15,Math.sqrt(best.area)/4.2));
+      g.font=`700 ${fs}px Barlow,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#111';g.fillText(b.label,cx,cy);
+    }
+  };
+  const B=i=>({x:i.x,y:i.z,z:i.y,w:i.w,h:i.h,d:i.d,c:isPalo(i)?'#7a5a22':col(MB[i.m],i.lvl>1),warn:i.warn,label:isPalo(i)?'':MB[i.m].short,a:1});
+  const dist=b=>Math.hypot(b.x+b.w/2-E[0],b.y+b.h/2-E[1],b.z+b.d/2-E[2]);
+  const sortD=a=>a.sort((p,q)=>dist(q)-dist(p));
+  const under=items.filter(i=>i.L===0&&bOver(i.y,i.d).length).map(B);
+  const over=items.filter(i=>i.L===1&&!hideUp).map(B).concat(items.filter(i=>i.L===0&&!bOver(i.y,i.d).length).map(B));
+  const bs=boards.map(b=>({x:0,y:b.z-C.OSB,z:b.y,w:C.W,h:C.OSB,d:b.len,c:'#d6b26a',a:hideUp?.18:.92,label:''})).concat(travs.map(t=>({x:t.w===240?-(C.WR-C.W)/2:0,y:postH,z:t.y,w:t.w,h:C.BEAM,d:C.TD,c:'#9b7433',a:1,label:''})));
+  const camHigh=E[1]>deck0();
+  if(camHigh){sortD(under).forEach(box);sortD(bs).forEach(box);sortD(over).forEach(box)}
+  else{sortD(over).forEach(box);sortD(bs).forEach(box);sortD(under).forEach(box)}
+  g.fillStyle=dark?'#a7abb2':'#5d6168';g.font='600 12px Barlow,sans-serif';g.textAlign='left';
+  g.fillText('In giallo a terra: spazi vuoti da riempire',10,H-10);
+}
+const shadeCache={};
+function shade(c,f){
+  const k=c+f;if(shadeCache[k])return shadeCache[k];
+  const t=document.createElement('canvas').getContext('2d');t.fillStyle=c;const h=t.fillStyle;
+  if(h[0]!=='#')return shadeCache[k]=c;
+  const n=parseInt(h.slice(1),16);
+  return shadeCache[k]=`rgb(${Math.min(255,(n>>16)*f)|0},${Math.min(255,((n>>8)&255)*f)|0},${Math.min(255,(n&255)*f)|0})`;
+}
+{
+  const cv=$('c3');let drag=null;
+  cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;cam.yaw-=(e.clientX-drag[0])*.008;cam.pitch=Math.max(.03,Math.min(1.5,cam.pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];draw3d()});
+  cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+  cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=Math.max(.5,Math.min(4,cam.zoom*(e.deltaY<0?1.1:.9)));draw3d()},{passive:false});
+  $('b3zi').onclick=()=>{cam.zoom=Math.min(4,cam.zoom*1.25);draw3d()};
+  $('b3zo').onclick=()=>{cam.zoom=Math.max(.5,cam.zoom/1.25);draw3d()};
+  $('b3up').onclick=()=>{hideUp=!hideUp;$('b3up').textContent=hideUp?'Mostra sopra':'Nascondi sopra';draw3d()};
+  $('v3door').onclick=()=>preset('door');$('v3top').onclick=()=>preset('top');$('v3side').onclick=()=>preset('side');
+  const ro=new ResizeObserver(()=>draw3d());ro.observe(cv);
+}
+
+const SKEY='container-gioco-v1';let saveT=null;
+function saveState(){if(busy)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(SKEY,JSON.stringify({mode,items,boards,travs,postH,boardLen,CEIL,beamW,OSB:C.OSB,postsOn,adfOn,LV1,nid,PLAN}))}catch(e){}},300)}
+function loadState(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(!s||!Array.isArray(s.items))return false;
+  mode=s.mode==='difficile'?'difficile':'facile';items=s.items;boards=s.boards||[];travs=s.travs||[];postH=+s.postH||125;boardLen=+s.boardLen||122;CEIL=+s.CEIL||265;beamW=+s.beamW||235;C.OSB=+s.OSB||2;
+  postsOn=s.postsOn!==false;adfOn=s.adfOn!==false;LV1=+s.LV1||2;nid=Math.max(+s.nid||1,...items.map(i=>i.id+1),...boards.map(b=>b.id+1),...travs.map(t=>t.id+1),1);
+  if(s.PLAN&&s.PLAN.facile&&s.PLAN.difficile){PLAN.facile=s.PLAN.facile;PLAN.difficile=s.PLAN.difficile}
+  MB.piastra.d=boardLen;MB.piastra.h=C.OSB;
+  $('iPH').value=postH;$('iBL').value=boardLen;$('iCH').value=CEIL;$('iBW').value=beamW;$('iOSB').value=C.OSB;$('iLV').value=LV1;$('iPost').checked=postsOn;
+  $('mFacile').setAttribute('aria-pressed',mode==='facile');$('mDiff').setAttribute('aria-pressed',mode==='difficile');return true}catch(e){return false}}
+function render(){saveState();
+  const s=stats(items);
+  $('sPz').textContent=FREE[mode]?`${s.n}`:`${s.n}/${s.tot}`;
+  $('iFree').checked=FREE[mode];
+  $('sVol').textContent=Math.round(s.vol*100)+'%';
+  $('sLen').textContent=fmt(s.len/100)+' m';
+  $('sKg').textContent=fmt(s.kg/1000)+' t';
+  $('kgBox').classList.toggle('bad',s.kg>C.KG);
+  const ids=[...(postsOn?['palo','trav235','trav240']:[]),'piastra',...(FREE[mode]?M.filter(m=>isMach(m.id)).sort((a,b)=>(a.use.includes(mode==='facile'?'F':'D')?0:1)-(b.use.includes(mode==='facile'?'F':'D')?0:1)).map(m=>m.id):PLAN[mode].map(p=>p[0]))];if(qty('adf')>0)ids.push('adf');
+  $('pal').innerHTML=ids.map(id=>{const m=MB[id],l=left(id);let sub;
+    if(id==='piastra')sub=`${boards.length} messe · ${fmt(boardLen/100,2)} m`;
+    else if(id==='palo')sub=`${items.filter(isPalo).length} messi · h ${postH}`;
+    else if(id==='trav235'||id==='trav240')sub=`${travs.filter(t=>t.w===(id==='trav240'?240:235)).length} messi · 5 cm`;
+    else{const h=id==='adf'?m.h:m.h-(m.adf&&!adfOn?m.adf:0);sub=l===Infinity?`${items.filter(i=>i.m===id).length} messe · h ${Math.round(h)}`:`${l} da caricare · h ${Math.round(h)}`}
+    const sw=id==='piastra'?'#d6b26a':(id==='trav235'||id==='trav240')?'#9b7433':col(m,false);
+    return `<button class="chip${id==='piastra'||id==='palo'||id==='trav235'||id==='trav240'?' wood':''}" data-id="${id}" aria-pressed="${pick===id}" ${l<=0?'disabled':''}><i style="background:${sw}"></i>${m.short}<small>${sub}</small></button>`}).join('');
+  $('bRot').textContent=(!pick&&sel)?'Gira questa ↻':rot?'Ruotata ↻':'Ruota ↻';
+  $('aoPost').textContent=postsOn?'Con pali ✓':'Senza pali';$('aoPost').setAttribute('aria-pressed',postsOn);
+  $('aoAdf').textContent=adfOn?'ADF montati ✓':'ADF smontati';$('aoAdf').setAttribute('aria-pressed',adfOn);
+  $('bFrame').textContent=postsOn?'Inserisci pali, traversi e piastre in automatico':'Inserisci le piastre sopra le macchine in automatico';
+  $('bRow').textContent=rowMode?'Fila intera ✓':'Una alla volta';$('bRow').setAttribute('aria-pressed',rowMode);
+  $('bAdf').textContent=adfOn?'ADF montato':'ADF smontato';$('bAdf').setAttribute('aria-pressed',adfOn);
+  $('bDel').hidden=!sel&&!selB&&!selT;$('nudge').hidden=!sel;{const si=items.find(i=>i.id===sel);$('bTipSel').hidden=!(si&&MB[si.m].tip)}
+  $('bTip').hidden=!(pick&&MB[pick]&&MB[pick].tip);$('bTip').textContent=`Ribalta ⤵ (${TIPN[tip]})`;$('bDel').textContent=selT?'Togli il traverso':selB?'Togli la piastra':'Togli questa';
+  $('bNext').disabled=!pick;
+  $('vPH').textContent=postH+' cm';$('vBL').textContent=fmt(boardLen/100,2)+' m';$('vCH').textContent=CEIL+' cm';
+  $('p0').innerHTML=pane(0);$('p1').innerHTML=pane(1);
+  let sd=`<rect x="0" y="0" width="${C.L}" height="${C.H}" fill="var(--floor)" stroke="#6b6f76" stroke-width="4"/>`;
+  sd+=`<rect x="0" y="0" width="${C.L}" height="${C.H-CEIL}" fill="#6b6f76" fill-opacity=".35"/>`;
+  for(const b of boards)sd+=`<rect x="${b.y}" y="${C.H-b.z}" width="${b.len}" height="${C.OSB}" fill="#c9a25a"/>`;
+  for(const t of travs)sd+=`<rect x="${t.y}" y="${C.H-postH-C.BEAM}" width="${C.TD}" height="${C.BEAM}" fill="#9b7433"/>`;
+  for(const i of [...items].sort((a,b)=>a.z-b.z))sd+=`<rect x="${i.y}" y="${C.H-i.z-i.h}" width="${i.d}" height="${i.h}" fill="${isPalo(i)?'#7a5a22':col(MB[i.m],i.lvl>1)}" fill-opacity="${isPalo(i)?1:.6}" stroke="rgba(0,0,0,.4)" stroke-width="1.5"/>`;
+  sd+=`<text x="6" y="${C.H+11}" font-size="12" fill="var(--soft)">fondo</text><text x="${C.L-6}" y="${C.H+11}" font-size="12" text-anchor="end" fill="var(--soft)">porte</text>`;
+  $('side').innerHTML=sd;
+  const pm=pick&&MB[pick];
+  $('hint').textContent=pm?(pick==='piastra'?`Piastra: va messa sopra i traversi di inizio e metà; poi metti la fila di pali dove arriva. Tocca la pianta "Sopra il soppalco" nel punto dove metterla, oppure "Metti al primo posto libero".`:pick==='palo'?'Palo: tocca la pianta "Sotto il soppalco". Ogni fila vuole 4 pali: uno contro la parete a sinistra, uno a destra e due in mezzo. "Metti al primo posto libero" mette una fila intera.':(pick==='trav235'||pick==='trav240')?'Traverso: tocca vicino a una fila di pali. Serve almeno il palo a sinistra e quello a destra. Per la piastra servono i traversi all\'inizio e a metà; la fila alla fine si mette dopo, dove arriva la piastra (metà e metà con quella dopo).':`${pm.name}${pm.adf?(adfOn?' con ADF':' senza ADF'):''}: tocca la pianta qui sotto (a terra o sopra il soppalco), oppure "Metti al primo posto libero".${rot?' Ruotata di 90°.':''}${pm.tip?` Si può ribaltare: ${TIPN[tip]}.`:''}`):sel?'Macchina selezionata (bordo giallo): spostala con le frecce in basso, girala con "Gira questa" o toglila. Tocca un punto vuoto per deselezionare.':selB?'Piastra selezionata: puoi toglierla con il tasto in alto.':'Soppalco: pali e traversi all\'inizio e a metà, poi la piastra, poi la fila dove arriva la piastra, e così via. Poi le macchine: scegli un pezzo in alto e tocca la pianta qui sotto. Per spostare o girare una macchina già messa, toccala.';
+  draw3d();
+}
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
+
+$('pal').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||busy)return;pick=pick===b.dataset.id?null:b.dataset.id;sel=null;selB=null;selT=null;render()});
+for(const sv of [$('p0'),$('p1')])sv.addEventListener('click',e=>{
+  if(busy)return;
+  const L=+sv.dataset.l,r=sv.getBoundingClientRect(),vb=sv.viewBox.baseVal;
+  const tx=vb.x+(e.clientX-r.left)*vb.width/r.width,ty=vb.y+(e.clientY-r.top)*vb.height/r.height;
+  const on0=items.filter(i=>i.L===L&&tx>=i.x&&tx<=i.x+i.w&&ty>=i.y&&ty<=i.y+i.d).sort((a,b)=>b.z-a.z)[0];
+  if(pick&&!(on0&&F()&&pick!=='adf')){placeAt(tx,ty,L);return}
+  if(pick&&on0){sel=on0.id;selB=null;selT=null;render();toast('Macchina selezionata: usa le frecce in basso');return}
+  const on=items.filter(i=>i.L===L&&tx>=i.x&&tx<=i.x+i.w&&ty>=i.y&&ty<=i.y+i.d).sort((a,b)=>b.z-a.z)[0];
+  sel=on?on.id:null;selB=null;selT=null;
+  if(!on){const t=travs.find(t=>ty>=t.y-4&&ty<=t.y+C.TD+4);if(t&&(L===0||!boards.some(b=>ty>=b.y&&ty<=b.y+b.len))){selT=t.id;render();return}}
+  if(!on&&L===1){const b=boards.filter(b=>ty>=b.y&&ty<=b.y+b.len).sort((a,b)=>b.z-a.z)[0];selB=b?b.id:null}
+  render();
+});
+const above=it=>items.some(o=>o!==it&&o.L===it.L&&Math.abs(o.z-(it.z+it.h))<.5&&inter(o,it.x,it.y,it.w,it.d)>.5);
+function removeItem(it){
+  if(isPalo(it)&&travs.some(t=>it.y<t.y+C.TD&&it.y+it.d>t.y)){toast('Togli prima il traverso sopra');return false}
+  if(above(it)){toast('Togli prima quella sopra');return false}
+  items=items.filter(i=>i!==it);
+  if(MB[it.m].adf&&!it.adfOn&&left('adf')<0){const a=[...items].reverse().find(i=>i.m==='adf'&&!above(i));if(a)items=items.filter(i=>i!==a)}
+  return true;
+}
+function removeBoard(b){
+  if(items.some(i=>i.L===1&&i.y<b.y+b.len&&i.y+i.d>b.y)){toast('Togli prima le macchine sopra la piastra');return}
+  boards=boards.filter(x=>x!==b);
+  selB=null;selT=null;
+}
+function nudge(dx,dy,far){
+  const it=items.find(i=>i.id===sel);if(!it||busy)return;
+  if(above(it)){toast('Sposta prima quella sopra');return}
+  const rest=items.filter(i=>i!==it),pc={m:it.m,r:it.r,w:it.w,d:it.d,h:it.h,kg:it.kg,isAdf:it.m==='adf',adfOn:it.adfOn};
+  let x=it.x,y=it.y,moved=0,last=null;
+  for(let k=0;k<(far?1300:1);k++){const p=probe(rest,pc,x+dx,y+dy,it.L);if(!p.ok||(p.warn&&!it.warn)||(far&&Math.abs(p.z-it.z)>.5)){last=p;break}x+=dx;y+=dy;moved++;var pz=p}
+  if(!moved){toast(last&&last.why?last.why:'Non si sposta: c\'è qualcosa');return}
+  it.x=Math.round(x*10)/10;it.y=Math.round(y*10)/10;it.z=pz.z;it.lvl=pz.lvl;it.warn=pz.warn;render();
+  if(far)toast(`Spostata di ${moved} cm`);
+}
+document.querySelectorAll('[data-nd]').forEach(b=>b.addEventListener('click',()=>{const[dx,dy,f]=b.dataset.nd.split(',').map(Number);nudge(dx,dy,!!f)}));
+function reorient(dr,nt){
+  const it=items.find(i=>i.id===sel);if(!it)return;
+  if(above(it)){toast('Togli prima quella sopra');return}
+  const pc=piece(MB[it.m],dr?!it.r:it.r,it.adfOn,nt===undefined?it.t:nt);
+  const rest=items.filter(i=>i!==it);
+  const cx=it.x+it.w/2,cy=it.y+it.d/2;let best=null;
+  for(let dx=-40;dx<=40;dx+=1)for(let dy=-40;dy<=40;dy+=1){const x=Math.round(cx-pc.w/2+dx),y=Math.round(cy-pc.d/2+dy);const p=probe(rest,pc,x,y,it.L);if(p.ok&&!(p.warn&&!it.warn)){const s=Math.hypot(dx,dy);if(!best||s<best.s)best={s,x,y,p}}}
+  if(!best){toast(nt!==undefined?'Ribaltata non ci sta qui':'Girata non ci sta qui');return}
+  Object.assign(it,{r:pc.r,t:pc.t,w:pc.w,d:pc.d,h:pc.h,x:best.x,y:best.y,z:best.p.z,lvl:best.p.lvl,warn:best.p.warn});render();
+  toast(nt!==undefined?`Ribaltata: ${TIPN[pc.t]}`:'Macchina girata');
+}
+function turnSel(){if(!items.find(i=>i.id===sel)){rot=!rot;render();return}reorient(true)}
+$('bTipSel').onclick=()=>{const it=items.find(i=>i.id===sel);if(it&&MB[it.m].tip)reorient(false,((it.t||0)+1)%3)};
+$('bTip').onclick=()=>{tip=(tip+1)%3;render();toast(`Prossime: ${TIPN[tip]}`)};
+$('bTurn').onclick=turnSel;
+$('bRot').onclick=()=>{if(!pick&&sel){turnSel();return}rot=!rot;render()};
+$('bAdf').onclick=()=>{adfOn=!adfOn;render()};
+$('bUndo').onclick=()=>{if(busy)return;
+  if(!items.length&&!boards.length&&!travs.length){let c=cleared;if(!c){try{c=JSON.parse(localStorage.getItem(SKEY+'-svuotato')||'null')}catch(e){}}
+    if(c&&c.items&&c.items.length&&c.mode===mode){items=c.items;boards=c.boards||[];travs=c.travs||[];cleared=null;try{localStorage.removeItem(SKEY+'-svuotato')}catch(e){}render();toast('Carico ripristinato');return}}
+const lastI=items[items.length-1],lastB=boards[boards.length-1],lastT=travs.reduce((a,t)=>!a||t.id>a.id?t:a,null);
+  if(lastT&&(!lastI||lastT.id>lastI.id)&&(!lastB||lastT.id>lastB.id)){if(boards.some(b=>b.y<lastT.y+C.TD&&b.y+b.len>lastT.y)){toast('Togli prima la piastra sopra');return}travs=travs.filter(t=>t!==lastT);render();return}
+  if(lastB&&(!lastI||lastB.id>lastI.id))removeBoard(lastB);else if(lastI)removeItem(lastI);sel=null;render()};
+$('bDel').onclick=()=>{if(selT){const t=travs.find(x=>x.id===selT);if(t){if(boards.some(b=>b.y<t.y+C.TD&&b.y+b.len>t.y)){toast('Togli prima la piastra sopra');return}travs=travs.filter(x=>x!==t)}selT=null;render();return}if(selB){const b=boards.find(x=>x.id===selB);if(b)removeBoard(b);render();return}const it=items.find(i=>i.id===sel);if(!it)return;if(removeItem(it))sel=null;render()};
+let cleared=null;
+function doReset(){
+  cleared={items,boards,travs,mode};try{localStorage.setItem(SKEY+'-svuotato',JSON.stringify(cleared))}catch(e){}
+  items=[];boards=[];travs=[];sel=null;selB=null;selT=null;pick=null;render();toast('Svuotato. Se è stato un errore premi "Annulla"')}
+$('bReset').onclick=()=>{if(busy)return;
+  if(!items.length&&!boards.length&&!travs.length)return;
+  const n=real(items).length;$('cfTxt').textContent=`Stai per eliminare tutto il carico: ${n} macchine, ${boards.length} piastre, ${items.filter(isPalo).length} pali.`;
+  $('cfDlg').showModal()};
+$('cfYes').onclick=()=>{$('cfDlg').close();doReset()};
+$('cfNo').onclick=()=>$('cfDlg').close();
+$('bNext').onclick=()=>{
+  if(busy||!pick)return;
+  if(pick==='piastra'){const e=deckEnd();let y=e;if(y+boardLen>C.L)y=C.L-boardLen;if(e>=C.L-1){toast('Il soppalco arriva già alle porte');return}const why=canBoard(y,boardLen);if(why){toast(why);return}addBoard(y,boardLen);const nb=boards[boards.length-1];toast((nb.z>deck0()?`Piastra sovrapposta: qui il piano sale di ${C.OSB} cm. `:'Piastra messa. ')+`Ora metti la fila di pali dove arriva: a ${fmt((nb.y+nb.len)/100,2)} m`);render();return}
+  if(pick==='palo'){for(const y of wantedYs()){if(filaPosts(items,y).length>=4)continue;const n=addFila(items,y);if(n){toast(`${n} pali messi nella fila a ${fmt(y/100,2)} m`);render();return}}toast('Non trovo altre file libere');return}
+  if(pick==='trav235'||pick==='trav240'){const w=pick==='trav240'?240:235;const ys=[...new Set(items.filter(isPalo).map(i=>i.y))].sort((a,b)=>a-b);for(const y of ys){if(!travWhy(items,y,w)){addTrav(y,w);toast(`Traverso messo a ${fmt(y/100,2)} m`);render();return}}toast('Nessuna fila di pali pronta: metti prima i pali');return}
+  const b=packOne(items,{...MB[pick],w:MB[pick].w,d:MB[pick].d});
+  if(!b){toast('Non c\'è più posto per questa macchina');return}
+  add(items,b.pc,b.x,b.y,b.p);toast(`Messa ${b.p.L===1?'sopra il soppalco':'a terra'} a ${fmt(b.y/100,1)} m dal fondo`);
+  if(left(pick)<=0)pick=null;render();
+};
+async function bestPosts(){
+  const keepI=items,keepB=boards,keepT=travs,keepH=postH;let best=null;
+  const hs=[];for(let h=80;h<=170;h+=5)if(CEIL-(h+C.BEAM+C.OSB)>=60)hs.push(h);
+  for(const h of hs){postH=h;boards=[];travs=[];items=[];const miss=await packAll(items,false);const s=stats(items);
+    const sc=[s.n,-s.len];if(!best||sc[0]>best.sc[0]||(sc[0]===best.sc[0]&&sc[1]>best.sc[1]))best={h,sc,miss};
+    await new Promise(r=>setTimeout(r,0))}
+  items=keepI;boards=keepB;travs=keepT;postH=keepH;return best;
+}
+$('bBestH').onclick=async()=>{if(busy)return;busy=true;pick=null;sel=null;selB=null;selT=null;toast('Provo tutte le altezze dei pali…');
+  const b=await bestPosts();postH=b.h;$('iPH').value=b.h;boards=[];travs=[];items=[];const miss=await packAll(items,true);busy=false;render();
+  toast(`Altezza migliore: pali da ${b.h} cm (sopra si parte da ${deck0()} cm)`+(miss?` · ${miss} pezzi fuori`:''))};
+$('bAuto').onclick=async()=>{if(busy)return;busy=true;pick=null;sel=null;selB=null;selT=null;
+  if(postsOn&&!boards.length&&!items.length){postH=autoPostH();$('iPH').value=postH;$('vPH').textContent=postH+' cm'}
+  toast(`Il computer sta caricando… pali da ${postH} cm, come la macchina grande più alta`);const miss=await packAll(items,true);busy=false;render();toast(miss?`${miss} pezzi non sono entrati`:'Caricato tutto')};
+$('bEval').onclick=async()=>{
+  if(busy)return;busy=true;toast('Calcolo il confronto…');
+  const me=stats(items),saveB=boards,saveI=items;
+  boards=boards.map(b=>({...b}));const cp=[];items=cp;autoPosts(cp);await packAll(cp,false);const pc=stats(cp);boards=saveB;items=saveI;busy=false;
+  const ids=PLAN[mode].map(p=>p[0]).concat(['adf']);
+  const miss=ids.map(id=>[MB[id].short,left(id)]).filter(([,l])=>l>0);
+  let grade='Da finire';
+  const nb=boards.length;
+  if(nb<NBOARDS)grade='Mancano piastre';
+  else if(me.n===me.tot&&!me.warn&&!me.gap)grade=me.len<=pc.len*1.05?'Ottimo':me.len<=pc.len*1.15?'Buono':'Si può stringere';
+  else if(me.n===me.tot)grade=me.gap&&!me.warn?'Mancano i pali':'Carico con errori';
+  $('dlgBody').innerHTML=`<h3>Valutazione</h3><div class="grade">${grade}</div><ul>
+  <li>Pezzi caricati: <b>${me.n} su ${me.tot}</b></li>
+  <li>Lunghezza usata: <b>${fmt(me.len/100,2)} m</b> (il computer: ${fmt(pc.len/100,2)} m con ${pc.n} pezzi)</li>
+  <li>Volume occupato: <b>${Math.round(me.vol*100)}%</b> · peso ${fmt(me.kg/1000)} t su 26,5 t</li>
+  <li>Spazio vuoto a terra nella zona caricata: <b>${Math.round(me.empty*100)}%</b>, da riempire con cartone, pluriball o polistirolo</li>
+  ${F()?'':`<li>Pesanti sopra leggeri: <b>${me.warn}</b></li>`}
+  <li>Piastre: <b>${nb} su ${NBOARDS}</b>${nb<NBOARDS?' · il soppalco va fatto tutto, servono sempre 10 piastre':' · soppalco completo'}</li>
+  ${postsOn&&boards.length?`<li>Pali messi: <b>${me.pali}</b>${me.gap?` · <b>${me.gap}</b> cose mancanti nella struttura (ogni fila vuole 4 pali, ogni piastra un traverso dove finisce: ${endMissing()} senza)`:' · ogni fila ha i suoi 4 pali'} · traversi: <b>${travs.length}</b></li>`:''}</ul>
+  ${miss.length?`<p>Ancora da caricare: ${miss.map(([n,l])=>`${n} ×${l}`).join(', ')}.</p>`:''}
+  <p class="note">Meno metri per gli stessi pezzi vuol dire più spazio per la merce del prossimo carico.</p>`;
+  $('dlg').showModal();
+};
+$('dlgClose').onclick=()=>$('dlg').close();
+function setStruct(){LV1=+$('iLV').value;beamW=+$('iBW').value;C.OSB=+$('iOSB').value;MB.piastra.h=C.OSB;postH=+$('iPH').value;boardLen=+$('iBL').value;CEIL=+$('iCH').value;MB.piastra.d=boardLen;if(items.length||boards.length){items=[];boards=[];travs=[];toast('Misure cambiate: carico svuotato')}sel=null;selB=null;selT=null;render()}
+['iPH','iBL','iCH','iOSB','iBW','iLV'].forEach(id=>$(id).addEventListener('change',setStruct));
+$('iPH').addEventListener('input',()=>{$('vPH').textContent=$('iPH').value+' cm'});
+$('iBL').addEventListener('input',()=>{$('vBL').textContent=fmt($('iBL').value/100,2)+' m'});
+$('iCH').addEventListener('input',()=>{$('vCH').textContent=$('iCH').value+' cm'});
+$('iPost').addEventListener('change',()=>{postsOn=$('iPost').checked;if(!postsOn){items=items.filter(i=>!isPalo(i));travs=[]}if(pick==='palo'||pick==='trav235'||pick==='trav240')pick=null;render()});
+function qtyEditor(){
+  const ids=M.filter(m=>!['adf','palo','piastra','trav235','trav240'].includes(m.id)).map(m=>m.id);
+  const cur=Object.fromEntries(PLAN[mode]);
+  const order=[...ids.filter(id=>cur[id]),...ids.filter(id=>!cur[id])];
+  $('qtyList').innerHTML=order.map(id=>`<label class="qrow"><span>${MB[id].name}</span><input type="number" inputmode="numeric" min="0" max="300" value="${cur[id]||0}" data-q="${id}"></label>`).join('');
+  $('qtyTot').textContent=PLAN[mode].reduce((s,p)=>s+p[1],0);
+}
+document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.q;if(!id)return;
+  const n=Math.max(0,Math.min(300,Math.round(+e.target.value||0)));e.target.value=n;
+  const cur=Object.fromEntries(PLAN[mode]);cur[id]=n;
+  PLAN[mode]=M.map(m=>m.id).filter(k=>cur[k]>0).map(k=>[k,cur[k]]);
+  $('qtyTot').textContent=PLAN[mode].reduce((s,p)=>s+p[1],0);render()});
+const DEFPOST={facile:125,difficile:150};
+function setMode(m){if(busy)return;mode=m;adfOn=true;postH=DEFPOST[m];$('iPH').value=postH;items=[];boards=[];travs=[];sel=null;selB=null;selT=null;pick=null;$('mFacile').setAttribute('aria-pressed',m==='facile');$('mDiff').setAttribute('aria-pressed',m==='difficile');qtyEditor();render()}
+$('mFacile').onclick=()=>setMode('facile');$('mDiff').onclick=()=>setMode('difficile');
+$('tbl').innerHTML=M.filter(m=>m.id!=='palo'&&m.id!=='piastra').map(m=>`<tr><td>${m.name}</td><td class="n">${fmt(m.w)}</td><td class="n">${fmt(m.d)}</td><td class="n">${fmt(m.h)}</td><td class="n">${m.adf?m.adf:'–'}</td><td class="n">${m.kg}</td><td>${m.use==='F'?'facile':m.use==='D'?'difficile':m.use==='FD'?'entrambi':'accessorio'}</td></tr>`).join('');
+const restored=loadState();
+qtyEditor();
+render();
+
+$('bNudgeX').onclick=()=>{sel=null;render()};
+$('bNudgeDel').onclick=()=>{const it=items.find(i=>i.id===sel);if(!it||busy)return;if(removeItem(it)){sel=null;toast('Eliminata')}render()};
+$('aoPost').onclick=()=>{if(busy)return;$('iPost').checked=!postsOn;$('iPost').dispatchEvent(new Event('change'))};
+$('aoAdf').onclick=()=>{if(busy)return;adfOn=!adfOn;render()};
+// ---- lettura lista modelli da file (PDF, testo, CSV) o testo incollato
+const ALIAS={pro8300:['Pro 8300S','Pro 8300'],im8000:['IM 8000'],mp7503:['MP 7503'],c3004:['MP C3004'],c2504:['MP C2504'],im3000:['IM 3000'],mp2555:['MP 2555'],c2003:['MP C2003'],
+ c258:['bizhub C258','C258'],hp776:['PageWide E77650','E77650','E 77650'],epson:['WF-C20590','WF C20590'],proc7200:['Pro C7200'],ta4551:['TASKalfa 4551ci','4551ci'],ta2552:['TASKalfa 2552ci','2552ci'],
+ ta4012:['TASKalfa 4012i','4012i'],ta3010:['TASKalfa 3010i','3010i'],tosh:['e-STUDIO 2515AC','2515AC'],c307:['MP C307'],imc400:['IM C400'],mp402:['MP 402'],mp501:['MP 501'],m3655:['M3655idn','M3655'],
+ sp4510:['SP 4510'],p501:['P 501'],p801:['P 801'],p3055:['P3055dn','P3055'],fin4120:['SR4120','SR4140','SR 4120','SR 4140'],fin5110:['SR5110','SR 5110'],lct5110:['RT5110','RT 5110','LCT 5110','LCT5110']};
+const KEYS=Object.entries(ALIAS).flatMap(([id,al])=>al.map(a=>{const c=a.toUpperCase().replace(/[^A-Z0-9]/g,'');return{id,len:c.length,re:new RegExp('(?<![A-Z0-9])'+c.split('').join('[\\s\\-\\.]*')+'(?![0-9])','i')}})).sort((a,b)=>b.len-a.len);
+function parseList(text){
+  const cnt={},unk=[];
+  for(let line of text.split(/\r?\n/)){
+    line=line.trim();if(!line)continue;let found=false;
+    for(let guard=0;guard<6;guard++){
+      const k=KEYS.find(k=>k.re.test(line));if(!k)break;found=true;
+      const m=line.match(k.re);const rest=line.slice(0,m.index)+' '+line.slice(m.index+m[0].length);line=rest;
+      let q=1;const qx=rest.match(/(?:^|\s)(?:x\s*|n\.?\s*|qt[aày]?\.?\s*:?\s*)?(\d{1,3})\s*(?:x|pz|pezzi)?(?=\s|$)/i);
+      if(qx){const v=+qx[1];if(v>0&&v<=500)q=v}
+      cnt[k.id]=(cnt[k.id]||0)+q;
+      if(qx)line=line.replace(qx[0],' ');
+    }
+    if(!found&&/[A-Za-z]{1,6}[\s-]?\d{3,5}/.test(line)&&unk.length<12)unk.push(line.slice(0,60));
+  }
+  return{cnt,unk};
+}
+function applyList(text){
+  const{cnt,unk}=parseList(text);const n=Object.values(cnt).reduce((s,v)=>s+v,0);
+  const out=$('impOut');
+  if(!n){out.textContent='Non ho trovato nessun modello che conosco.'+(unk.length?' Righe non riconosciute: '+unk.join(' · '):'');return}
+  PLAN[mode]=M.map(m=>m.id).filter(k=>cnt[k]).map(k=>[k,cnt[k]]);
+  items=[];boards=[];travs=[];sel=null;pick=null;qtyEditor();render();
+  out.textContent=`Trovate ${n} macchine di ${Object.keys(cnt).length} modelli, messe nel container ${mode}.`+(unk.length?` Non riconosciute (mancano le misure): ${unk.join(' · ')}`:'');
+  toast(`Lista caricata: ${n} macchine`);
+}
+function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('script'));document.head.appendChild(s)})}
+async function pdfText(file){
+  const V='3.11.174',B=`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${V}/`;
+  if(!window.pdfjsLib){await loadScript(B+'pdf.min.js');await loadScript(B+'pdf.worker.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=B+'pdf.worker.min.js'}
+  const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let txt='';
+  for(let p=1;p<=doc.numPages;p++){const c=await (await doc.getPage(p)).getTextContent();
+    const rows={};for(const it of c.items){const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it)}
+    txt+=Object.keys(rows).sort((a,b)=>b-a).map(y=>rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ')).join('\n')+'\n'}
+  return txt;
+}
+$('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const out=$('impOut');out.textContent='Leggo il file…';
+  try{const t=/\.pdf$/i.test(f.name)||f.type==='application/pdf'?await pdfText(f):await f.text();applyList(t)}
+  catch(err){out.textContent='Non riesco a leggere questo file. Prova a copiare il testo del PDF e incollarlo qui sotto.'}
+  e.target.value=''});
+$('impGo').onclick=()=>applyList($('impTxt').value);
+
+$('bRow').onclick=()=>{rowMode=!rowMode;render();toast(rowMode?'Una fila intera per tocco':'Una macchina per tocco')};
+$('bFrame').onclick=()=>{if(busy)return;
+  if(boards.length>=NBOARDS){toast('Le 10 piastre ci sono già');return}
+  if(!postsOn){const b0=boards.length,fe=Math.max(0,...items.filter(i=>i.L===0&&!isPalo(i)).map(i=>i.y+i.d));
+    if(!fe){toast('Senza pali le piastre vanno sopra le macchine: carica prima le macchine a terra');return}
+    for(let y=deckEnd();y<C.L-1&&boards.length<NBOARDS;){let ok=false;for(let k=0;k<=80;k+=5){const by=Math.min(y+k,C.L-boardLen);if(!canBoard(by,boardLen)){addBoard(by,boardLen);y=by+boardLen;ok=true;break}if(by>=C.L-boardLen)break}if(!ok)y+=20}
+    sel=null;pick=null;render();const n=boards.length-b0;
+    toast(n?`Messe ${n} piastre sopra le macchine${boards.length<NBOARDS?` (ne mancano ${NBOARDS-boards.length}: dove sotto non ci sono macchine alla stessa altezza non appoggiano)`:''}`:'Nessuna piastra appoggia: servono macchine sotto alla stessa altezza');return}
+  const p0=items.filter(isPalo).length,t0=travs.length,b0=boards.length;
+  autoFrame(items,C.L);sel=null;pick=null;render();
+  toast(`Soppalco montato: ${items.filter(isPalo).length-p0} pali, ${travs.length-t0} traversi, ${boards.length-b0} piastre`)};
+
+if(restored&&items.length)toast('Ho ripreso il carico dove l\'avevi lasciato');
+$('bExport').onclick=async()=>{
+  const r=v=>Math.round(v);
+  const txt='CARICO '+JSON.stringify({mode,postH,boardLen,CEIL,postsOn,adfOn,boards:boards.map(b=>[r(b.y),b.len,b.z]),travs:travs.map(t=>[r(t.y),t.w]),items:items.map(i=>[i.m,r(i.x),r(i.y),r(i.z),i.L,i.r?1:0,i.t||0,i.adfOn?1:0])});
+  $('expTxt').value=txt;$('expBox').hidden=false;$('expBox').scrollIntoView({block:'center'});
+  try{await navigator.clipboard.writeText(txt);toast('Copiato: incollalo nella chat con Claude')}catch(e){toast('Seleziona il testo e copialo a mano')}
+};
+
+$('iFree').addEventListener('change',()=>{FREE[mode]=$('iFree').checked;render();toast(FREE[mode]?'Quantità libere: metti quante macchine vuoi':'Quantità dell\'esempio')});
+function repeatLevel(L){if(busy)return;
+  const tpl=items.filter(i=>i.L===L&&!isPalo(i)).sort((a,b)=>a.z-b.z||a.y-b.y);
+  if(!tpl.length){toast(L?'Prima metti a mano un paio di file sopra le piastre, poi le ripeto':'Prima carica a mano un pezzo del primo piano, poi lo ripeto');return}
+  const base=i=>L?cover(i.y,i.d).z:0;
+  const rel=new Map(tpl.map(i=>[i,i.z-base(i)]));
+  const y0=Math.min(...tpl.map(i=>i.y)),y1=Math.max(...tpl.map(i=>i.y+i.d)),P=y1-y0;let n=0;
+  for(let k=1;y0+k*P<C.L;k++){let got=0;
+    for(const it of tpl){if(left(it.m)<=0)continue;const ny=it.y+k*P;if(ny+it.d>C.L+.01)continue;
+      const pc={m:it.m,r:it.r,t:it.t||0,w:it.w,d:it.d,h:it.h,kg:it.kg,isAdf:it.m==='adf',adfOn:it.adfOn};
+      for(const dy of [0,1,2,3,4,5,6,7,8,-1,-2,-3]){const y=ny+dy;const p=probe(items,pc,it.x,y,L);
+        const b=L?(cover(y,pc.d).ok?cover(y,pc.d).z:-999):0;
+        if(p.ok&&!p.warn&&(Math.abs((p.z-b)-rel.get(it))<1.5||(L===1&&p.lvl===it.lvl))){add(items,pc,it.x,y,p);got++;break}}}
+    n+=got;if(!got)break}
+  sel=null;render();toast(n?`Ho ripetuto il tuo schema: ${n} macchine in più ${L?'sopra le piastre':'a terra'}`:'Non c\'è più spazio per ripetere lo schema')}
+$('bRepeat').onclick=()=>repeatLevel(0);
+$('bRepeat1').onclick=()=>repeatLevel(1);
+
+function importLoad(txt){
+  const j=txt.indexOf('{');if(j<0)throw new Error('formato');const d=JSON.parse(txt.slice(j));
+  if(!Array.isArray(d.items))throw new Error('formato');
+  mode=d.mode==='difficile'?'difficile':'facile';postH=+d.postH||125;boardLen=+d.boardLen||122;CEIL=+d.CEIL||265;postsOn=d.postsOn!==false;adfOn=d.adfOn!==false;
+  MB.piastra.d=boardLen;$('iPH').value=postH;$('iBL').value=boardLen;$('iCH').value=CEIL;$('iPost').checked=postsOn;
+  $('mFacile').setAttribute('aria-pressed',mode==='facile');$('mDiff').setAttribute('aria-pressed',mode==='difficile');
+  items=[];boards=[];travs=[];nid=1;
+  for(const[y,len,z]of d.boards||[])boards.push({id:nid++,y,len,z});
+  for(const[y,w]of d.travs||[])travs.push({id:nid++,y,w});
+  const rows=[...d.items].sort((a,b)=>a[4]-b[4]||a[3]-b[3]);
+  for(const[m,x,y,z,L,r,t,ao]of rows){if(!MB[m])continue;const pc=piece(MB[m],!!r,ao===undefined?adfOn:!!ao,t||0);
+    const p=probe(items,pc,x,y,L);if(p.ok&&Math.abs(p.z-z)<1)add(items,pc,x,y,p);else add(items,pc,x,y,{z,L,lvl:z>0?2:1,warn:''})}
+  if(!postsOn)levelBoards();
+  sel=null;pick=null;qtyEditor();render();
+}
+$('impLoadGo').onclick=()=>{try{importLoad($('impLoad').value);toast(`Carico aperto: ${real(items).length} macchine`);$('impLoad').value=''}catch(e){toast('Questo testo non è un carico valido')}};
+
+}
+</script>
+</body>
+</html>
